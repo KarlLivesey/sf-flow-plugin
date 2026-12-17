@@ -13,9 +13,9 @@
   },
   "devDependencies": {
     "@oclif/plugin-command-snapshot": "^5.4.0",
-    "@salesforce/cli-plugins-testkit": "^5.3.99",
+    "@salesforce/cli-plugins-testkit": "^5.3.100",
     "@salesforce/dev-scripts": "^11.0.4",
-    "@salesforce/plugin-command-reference": "^3.1.167",
+    "@salesforce/plugin-command-reference": "^3.1.170",
     "@types/node": "~22.20.8",
     "@types/xml2js": "^0.4.14",
     "c8": "^10.1.3",
