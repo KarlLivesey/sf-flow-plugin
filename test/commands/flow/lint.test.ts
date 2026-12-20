@@ -4,7 +4,6 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowLint from '../../../src/commands/flow/lint.js';
@@ -51,7 +50,7 @@ function flags(): {
     'api-name': 'Root_Flow',
     'source-file': undefined,
     'source-dir': undefined,
-    'target-org': createCommandOrg({} as Connection),
+    'target-org': createCommandOrg(),
     'flow-version': 'latest',
     'fail-on': undefined,
     rule: undefined,

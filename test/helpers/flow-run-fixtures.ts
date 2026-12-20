@@ -36,7 +36,6 @@ export class FakeInvocationGateway implements FlowInvocationGateway {
   }
 
   public async invokeFlow(_apiName: string, inputs: ReadonlyArray<JsonObject>): Promise<FlowActionResult[]> {
-    void _apiName;
     this.invoked.push([...inputs]);
     return this.results;
   }

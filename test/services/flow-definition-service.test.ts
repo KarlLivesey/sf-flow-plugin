@@ -60,8 +60,7 @@ class FakeGateway implements FlowDefinitionGateway {
     return this.definitionResponses[0] ?? [];
   }
 
-  public async findVersions(_definitionId: string): Promise<ReadonlyArray<FlowVersion>> {
-    void _definitionId;
+  public async findVersions(): Promise<ReadonlyArray<FlowVersion>> {
     const response = this.versionResponses[this.versionCall] ?? this.versionResponses.at(-1) ?? [];
     this.versionCall += 1;
     return response;

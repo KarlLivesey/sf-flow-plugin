@@ -4,7 +4,7 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import { FLOW_GRAPH_NAMED_COLORS, type FlowGraphNamedColor } from '../constants/flow-graph-colors.js';
+import { FLOW_GRAPH_NAMED_COLORS } from '../constants/flow-graph-colors.js';
 import type {
   FlowElementSummary,
   FlowGraphColor,
@@ -95,12 +95,12 @@ function isHexColor(color: FlowGraphColor): color is `#${string}` {
 }
 
 function colorPair(color: FlowGraphColor): FlowGraphColorPair {
-  const stroke = isHexColor(color) ? expandHex(color) : FLOW_GRAPH_NAMED_COLORS[color as FlowGraphNamedColor];
+  const stroke = isHexColor(color) ? expandHex(color) : FLOW_GRAPH_NAMED_COLORS[color];
   return { fill: lighten(stroke, 0.88), stroke };
 }
 
 function directColor(color: FlowGraphColor): string {
-  return isHexColor(color) ? expandHex(color) : FLOW_GRAPH_NAMED_COLORS[color as FlowGraphNamedColor];
+  return isHexColor(color) ? expandHex(color) : FLOW_GRAPH_NAMED_COLORS[color];
 }
 
 export function resolveGraphTheme(style: FlowGraphStyle): ResolvedFlowGraphTheme {

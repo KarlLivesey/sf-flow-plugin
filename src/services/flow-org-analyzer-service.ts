@@ -9,8 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { flowLintFailed } from '../errors/flow-errors.js';
-import type { FlowMetadataGateway } from '../types/flow-analysis.js';
-import type { FlowDefinitionGateway } from '../types/flow.js';
+import type { FlowMetadataGateway, JsonObject } from '../types/flow-analysis.js';
+import type { FlowDefinition, FlowDefinitionGateway, FlowVersion } from '../types/flow.js';
 import type { FlowLintResult } from '../types/flow-lint.js';
 import type { FlowExportRequest } from '../types/flow-inspection.js';
 import { qualifiedFlowName } from '../utils/flow-state.js';
@@ -96,9 +96,9 @@ export class FlowOrgAnalyzerService {
     directory: string
   ): Promise<FlowLintResult> {
     const artifact = await new FlowExportService({
-      findDefinitions: (lookup) => this.gateway.findDefinitions(lookup),
-      findVersions: (id) => this.gateway.findVersions(id),
-      getVersionMetadata: (id) => this.metadataGateway.getVersionMetadata(id),
+      findDefinitions: (lookup): Promise<ReadonlyArray<FlowDefinition>> => this.gateway.findDefinitions(lookup),
+      findVersions: (id): Promise<ReadonlyArray<FlowVersion>> => this.gateway.findVersions(id),
+      getVersionMetadata: (id): Promise<JsonObject> => this.metadataGateway.getVersionMetadata(id),
     }).export({ ...request, status: 'draft', format: 'xml', outputFile: '' }, progress);
     const identity = artifact.result;
     const name = qualifiedFlowName(identity.apiName, identity.namespace);

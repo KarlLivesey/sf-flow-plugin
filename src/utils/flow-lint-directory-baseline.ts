@@ -21,7 +21,7 @@ const directorySchema = z
   })
   .refine(
     ({ flows }) => new Set(flows.map((flow) => qualifiedFlowName(flow.apiName, flow.namespace))).size === flows.length,
-    { message: 'A directory baseline must not contain duplicate qualified Flow identities.' }
+    { error: 'A directory baseline must not contain duplicate qualified Flow identities.' }
   );
 
 const documentSchema = z.union([

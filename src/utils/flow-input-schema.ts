@@ -58,8 +58,8 @@ const TEXT_SCHEMA: z.ZodType<JsonValue> = z.string();
 const SCALAR_SCHEMAS: Readonly<Record<string, z.ZodType<JsonValue>>> = {
   boolean: booleanSchema(),
   currency: numberSchema(false),
-  date: z.string().date(),
-  datetime: z.string().datetime({ offset: true }),
+  date: z.iso.date(),
+  datetime: z.iso.datetime({ offset: true }),
   decimal: numberSchema(false),
   double: numberSchema(false),
   integer: numberSchema(true),

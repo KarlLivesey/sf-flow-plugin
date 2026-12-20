@@ -41,7 +41,7 @@ jobs:
       urgent: ${{ steps.severity.outputs.urgent }}
     steps:
       - name: Check out trusted classifier
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: main
           persist-credentials: false

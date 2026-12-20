@@ -4,7 +4,6 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowDescribe, { parseInspectionVersionSelector } from '../../../src/commands/flow/describe.js';
@@ -49,7 +48,7 @@ describe('flow describe command execution', (): void => {
     const flags = {
       'api-name': 'Order_Processing',
       'source-file': undefined,
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'flow-version': 'active' as const,
       'subflow-version': 'latest' as const,
       recursive: true,

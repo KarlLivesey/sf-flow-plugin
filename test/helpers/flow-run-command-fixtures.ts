@@ -4,7 +4,6 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import type { Connection } from '@salesforce/core';
 
 import type { RunFlagValues } from '../../src/commands/flow/run.js';
 import type { FlowRunResult } from '../../src/types/flow-invocation.js';
@@ -90,7 +89,7 @@ export function rollbackRunResult(databaseChangesRolledBack: true | null): FlowR
 export function runFlags(): RunFlagValues {
   return {
     'api-name': 'Calculate_Discount',
-    'target-org': createCommandOrg({} as Connection),
+    'target-org': createCommandOrg(),
     input: ['percentage=10'],
     'input-file': undefined,
     'output-file': undefined,

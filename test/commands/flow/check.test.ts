@@ -4,7 +4,6 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowCheck from '../../../src/commands/flow/check.js';
@@ -45,7 +44,7 @@ describe('flow check command', (): void => {
       'api-name': ['Flow_A', 'Flow_B'],
       'source-file': undefined,
       'source-dir': undefined,
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'flow-version': 'latest' as const,
       only: ['lint', 'metrics'] as const,
       exclude: undefined,
@@ -90,7 +89,7 @@ describe('flow check command qualified output', (): void => {
       'api-name': ['Flow_A'],
       'source-file': undefined,
       'source-dir': undefined,
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'flow-version': 'latest' as const,
       only: undefined,
       exclude: undefined,

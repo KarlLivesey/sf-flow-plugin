@@ -24,11 +24,9 @@ The gate enforces formatting, the Salesforce TypeScript and plugin ESLint config
 
 Do not disable or weaken a rule to accommodate an implementation. Refactor the implementation unless a documented Salesforce toolchain incompatibility requires a targeted exception.
 
-The Salesforce lint configuration currently resolves typescript-eslint 6.21. Its later
-`@typescript-eslint/only-throw-error` and `@typescript-eslint/use-unknown-in-catch-callback-variable` rule names are
-therefore unavailable. The project enforces the available type-aware `@typescript-eslint/no-throw-literal`
-predecessor, enables TypeScript's `useUnknownInCatchVariables`, and contains no promise-rejection callbacks. Do not
-mix in a second typescript-eslint major merely to enable those renamed rules.
+The ESLint flat configuration in `eslint.config.js` combines the Salesforce presets with strict type-aware rules.
+Dependabot includes `@salesforce/dev-scripts` in the daily npm update group. Review major upgrades manually alongside
+the supported TypeScript, ESLint and Salesforce plugin versions.
 
 ## NUTs
 

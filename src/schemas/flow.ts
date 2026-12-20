@@ -63,9 +63,9 @@ export const flowVersionDateFilterSchema = z
   .regex(FLOW_VERSION_DATE_FILTER_PATTERN)
   .refine(isFlowVersionDateFilter);
 
-export const positiveFlowVersionSchema = z.number().int().positive().safe();
+export const positiveFlowVersionSchema = z.number().int().positive();
 
-export const nonnegativeIntegerSchema = z.number().int().nonnegative().safe();
+export const nonnegativeIntegerSchema = z.number().int().nonnegative();
 
 export const flowPruneOrderSchema: z.ZodType<FlowPruneOrder> = z.enum(['created', 'modified']);
 
@@ -192,7 +192,7 @@ export const flowGraphStyleSchema: z.ZodType<FlowGraphStyle> = z.object({
 
 export const toolingQueryResultSchema = z.object({
   done: z.boolean(),
-  totalSize: z.number().int().nonnegative().safe(),
+  totalSize: z.number().int().nonnegative(),
   records: z.array(z.unknown()),
   nextRecordsUrl: z.string().optional(),
 });

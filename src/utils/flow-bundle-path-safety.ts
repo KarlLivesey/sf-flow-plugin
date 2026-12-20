@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { flowBundleFailed } from '../errors/flow-errors.js';
 import type { FlowBundleFile } from '../types/flow-bundle.js';
 
-const nodeErrorSchema = z.object({ code: z.string().optional() }).passthrough();
+const nodeErrorSchema = z.object({ code: z.string().optional() }).loose();
 
 function outside(root: string, target: string): boolean {
   const location = relative(root, target);

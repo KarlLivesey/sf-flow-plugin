@@ -4,7 +4,6 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowList from '../../../src/commands/flow/list.js';
@@ -30,7 +29,7 @@ describe('flow list command', (): void => {
 
   it('passes the authenticated username to the service', async (): Promise<void> => {
     const flags = {
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'api-name': undefined,
       type: undefined,
       namespace: undefined,

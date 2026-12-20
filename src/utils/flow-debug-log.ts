@@ -132,7 +132,7 @@ class FlowDebugLogParser {
 
   private acceptEvent(line: string): void {
     const parsed = parseLine(line);
-    if (parsed === null || !parsed.event.startsWith('FLOW_')) {
+    if (parsed?.event.startsWith('FLOW_') !== true) {
       return;
     }
     this.events.push({

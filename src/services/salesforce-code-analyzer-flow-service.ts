@@ -43,7 +43,7 @@ const analyzerViolationSchema = z
     message: z.string().min(1),
   })
   .refine((violation) => violation.primaryLocationIndex < violation.locations.length, {
-    message: 'primaryLocationIndex must identify a location.',
+    error: 'primaryLocationIndex must identify a location.',
     path: ['primaryLocationIndex'],
   });
 
@@ -60,7 +60,7 @@ const installedPluginSchema = z
         alias: z.string().optional(),
         type: z.string(),
       })
-      .passthrough()
+      .loose()
   )
   .transform((plugins) =>
     plugins.some(

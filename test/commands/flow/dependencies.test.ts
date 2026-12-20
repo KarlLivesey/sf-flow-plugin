@@ -4,7 +4,6 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowDependencies from '../../../src/commands/flow/dependencies.js';
@@ -33,7 +32,7 @@ const result: FlowDependenciesResult = {
 function truncationFlags(allowTruncated: boolean): DependenciesFlagValues {
   return {
     'api-name': 'Order_Processing',
-    'target-org': createCommandOrg({} as Connection),
+    'target-org': createCommandOrg(),
     direction: 'uses',
     recursive: false,
     'max-depth': 10,
@@ -78,7 +77,7 @@ describe('flow dependencies command execution', (): void => {
   it('passes the dependency direction to the service', async (): Promise<void> => {
     const flags = {
       'api-name': 'Order_Processing',
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       direction: 'used-by' as const,
       recursive: true,
       'max-depth': 4,
@@ -135,7 +134,7 @@ describe('flow dependencies CI execution', (): void => {
   it('sets a failing process status when requested and matching dependencies exist', async (): Promise<void> => {
     const flags = {
       'api-name': 'Order_Processing',
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       direction: 'both' as const,
       recursive: false,
       'max-depth': 10,

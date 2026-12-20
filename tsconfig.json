@@ -3,6 +3,7 @@
   "compilerOptions": {
     "outDir": "lib",
     "rootDir": "src",
+    "types": ["node"],
     "skipLibCheck": true,
     "strict": true,
     "noImplicitReturns": true,
@@ -15,6 +16,9 @@
     "useUnknownInCatchVariables": true,
     "forceConsistentCasingInFileNames": true,
     "verbatimModuleSyntax": true
+  },
+  "ts-node": {
+    "compilerOptions": { "types": ["node", "mocha"] }
   },
   "include": ["./src/**/*.ts"]
 }

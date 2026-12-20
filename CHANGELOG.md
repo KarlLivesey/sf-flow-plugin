@@ -2,6 +2,13 @@
 
 All notable user-visible changes to this project will be documented in this file.
 
+## 1.6.35 - 2026-12-20
+
+### Changed
+
+- Moved Salesforce dev-scripts updates to Dependabot and refreshed GitHub Actions for Node.js 24.
+- Updated the build and test tools to Salesforce dev-scripts 15, TypeScript 6 and ESLint 10.
+
 ## 1.6.34 - 2026-12-17
 
 ### Changed

@@ -1,7 +1,7 @@
 {
   "name": "sf-flow-plugin",
   "description": "Salesforce CLI commands for managing Flow versions",
-  "version": "1.6.34",
+  "version": "1.6.35",
   "dependencies": {
     "@js-temporal/polyfill": "^0.5.1",
     "@oclif/core": "^4",
@@ -14,15 +14,19 @@
   "devDependencies": {
     "@oclif/plugin-command-snapshot": "^5.4.0",
     "@salesforce/cli-plugins-testkit": "^5.3.100",
-    "@salesforce/dev-scripts": "^11.0.4",
+    "@salesforce/dev-scripts": "^15.0.1",
     "@salesforce/plugin-command-reference": "^3.1.170",
+    "@types/mocha": "^10.0.10",
     "@types/node": "~22.20.8",
     "@types/xml2js": "^0.4.14",
     "c8": "^10.1.3",
-    "eslint-plugin-sf-plugin": "^1.18.8",
+    "eslint": "^10.17.0",
+    "eslint-config-salesforce-typescript": "^6.0.2",
+    "eslint-plugin-sf-plugin": "^3.0.6",
     "oclif": "^4.24.0",
     "ts-node": "^10.9.2",
-    "typescript": "~5.9.3"
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.66.0"
   },
   "engines": {
     "node": ">=22.19.0"
@@ -156,7 +160,7 @@
         "src/**/*.ts",
         "test/**/*.ts",
         "messages/**",
-        "**/.eslint*",
+        "eslint.config.js",
         "**/tsconfig.json"
       ],
       "output": []

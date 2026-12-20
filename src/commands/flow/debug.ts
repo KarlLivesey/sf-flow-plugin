@@ -74,11 +74,7 @@ export default class FlowDebug extends SfCommand<FlowDebugResult> {
     const flags = await this.parseFlags();
     validateNamedFlowFlags(flags);
     const context = createFlowCommandContext(flags);
-    const result = await executeFlowRunCommand(
-      this as unknown as SfCommand<FlowRunResult>,
-      { ...flags, rollback: true },
-      context
-    );
+    const result = await executeFlowRunCommand(this, { ...flags, rollback: true }, context);
     return requireFlowDebugResult(result);
   }
 }

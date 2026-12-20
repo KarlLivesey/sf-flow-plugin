@@ -127,7 +127,7 @@ export async function withFlowProgressStage<Result>(
 }
 
 export async function withFlowProgress<Result>(
-  spinner: Spinner,
+  spinner: Pick<Spinner, 'start' | 'stop' | 'status'>,
   action: FlowProgressAction,
   operation: (progress: FlowProgressReporter) => Promise<Result>
 ): Promise<Result> {

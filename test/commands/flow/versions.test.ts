@@ -4,7 +4,6 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowVersions from '../../../src/commands/flow/versions.js';
@@ -40,7 +39,7 @@ describe('flow versions command', (): void => {
   it('passes the named Flow request to the service', async (): Promise<void> => {
     const flags = {
       'api-name': 'Order_Processing',
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       status: ['Draft' as const, 'InvalidDraft' as const],
       'created-before': '2026-07-01',
       'created-after': '2026-01-01',

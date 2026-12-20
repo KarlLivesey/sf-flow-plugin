@@ -4,7 +4,6 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowBundle from '../../../src/commands/flow/bundle.js';
@@ -42,7 +41,7 @@ describe('flow bundle command', (): void => {
   });
 
   it('passes the export selection to the bundle service', async (): Promise<void> => {
-    const org = createCommandOrg({ version: '65.0' } as Connection);
+    const org = createCommandOrg();
     const flags = {
       'api-name': 'Flow_A',
       'target-org': org,
