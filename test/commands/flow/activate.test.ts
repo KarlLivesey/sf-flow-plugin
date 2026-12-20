@@ -5,12 +5,12 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import { Org } from '@salesforce/core';
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowActivate, { parseFlowVersionSelector } from '../../../src/commands/flow/activate.js';
 import { FlowDefinitionService } from '../../../src/services/flow-definition-service.js';
 import type { FlowActivationResult } from '../../../src/types/flow.js';
+import { createCommandOrg } from '../../helpers/command-org.js';
 import { commandTestContext as $$, commandUx } from '../../helpers/command-test-context.js';
 
 const result: FlowActivationResult = {
@@ -25,16 +25,6 @@ const result: FlowActivationResult = {
   dryRun: false,
   targetOrg: 'admin@example.com',
 };
-
-function createOrg(connection: Connection): Org {
-  return {
-    getConnection: (_apiVersion?: string): Connection => {
-      void _apiVersion;
-      return connection;
-    },
-    getUsername: (): string => 'admin@example.com',
-  } as unknown as Org;
-}
 
 async function expectError(promise: Promise<unknown>, name: string): Promise<void> {
   try {
@@ -58,7 +48,7 @@ describe('flow activate flags', (): void => {
   });
 
   it('uses the standard Salesforce default-org resolver when the flag is omitted', async (): Promise<void> => {
-    const org = createOrg({} as Connection);
+    const org = createCommandOrg();
     const create = $$.SANDBOX.stub(Org, 'create').resolves(org);
     const defaultResolver = FlowActivate.flags['target-org'].default;
     expect(FlowActivate.flags['target-org'].required).to.equal(false);
@@ -96,9 +86,7 @@ describe('parseFlowVersionSelector', (): void => {
 
 describe('flow activate command execution', (): void => {
   it('passes namespace and dry-run to the service and returns its result', async (): Promise<void> => {
-    const connection = {} as Connection;
-    const getConnection = $$.SANDBOX.stub().withArgs('65.0').returns(connection);
-    const targetOrg = { getConnection, getUsername: (): string => 'admin@example.com' } as unknown as Org;
+    const targetOrg = createCommandOrg();
     const flags = {
       'api-name': 'Order_Processing',
       'target-org': targetOrg,
@@ -122,14 +110,14 @@ describe('flow activate command execution', (): void => {
       apiVersion: '65.0',
       dryRun: true,
     });
-    expect(getConnection.calledOnce).to.equal(true);
+    expect(targetOrg.getConnection.calledOnceWithExactly('65.0')).to.equal(true);
     expect(actual).to.equal(result);
   });
 
   it('writes concise human-readable output', async (): Promise<void> => {
     const flags = {
       'api-name': 'Order_Processing',
-      'target-org': createOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'flow-version': 'latest' as const,
       'if-active-version': undefined,
       'if-latest-version': undefined,
@@ -148,7 +136,7 @@ describe('flow activate command output and errors', (): void => {
   it('returns the exact service result in JSON mode', async (): Promise<void> => {
     const flags = {
       'api-name': 'Order_Processing',
-      'target-org': createOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'flow-version': 'latest' as const,
       'if-active-version': undefined,
       'if-latest-version': undefined,

@@ -4,7 +4,6 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowCompare, {
@@ -83,7 +82,7 @@ describe('flow compare request execution', (): void => {
       'api-name': 'Order_Processing',
       'from-file': undefined,
       'to-file': undefined,
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'from-org': undefined,
       'to-org': undefined,
       from: 1 as const,
@@ -122,7 +121,7 @@ describe('flow compare interactive output', (): void => {
       'api-name': 'Order_Processing',
       'from-file': undefined,
       'to-file': undefined,
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'from-org': undefined,
       'to-org': undefined,
       from: 'active' as const,
@@ -149,7 +148,7 @@ describe('flow compare exit status', (): void => {
       'api-name': 'Order_Processing',
       'from-file': undefined,
       'to-file': undefined,
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'from-org': undefined,
       'to-org': undefined,
       from: 'active' as const,
@@ -180,9 +179,9 @@ describe('flow compare cross-org execution', (): void => {
       'api-name': 'Order_Processing',
       'from-file': undefined,
       'to-file': undefined,
-      'target-org': createCommandOrg({} as Connection),
-      'from-org': createCommandOrg({} as Connection, 'developer@example.com'),
-      'to-org': createCommandOrg({} as Connection, 'preprod@example.com'),
+      'target-org': createCommandOrg(),
+      'from-org': createCommandOrg('developer@example.com'),
+      'to-org': createCommandOrg('preprod@example.com'),
       from: 'latest' as const,
       to: 'active' as const,
       'fail-on-difference': false,

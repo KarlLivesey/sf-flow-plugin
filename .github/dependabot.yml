@@ -25,11 +25,8 @@ updates:
     pull-request-branch-name:
       separator: '-'
     commit-message:
-      # cause a release for non-dev-deps
       prefix: fix(deps)
-      # no release for dev-deps
       prefix-development: chore(dev-deps)
     ignore:
-      - dependency-name: '@salesforce/dev-scripts'
       - dependency-name: '*'
         update-types: ['version-update:semver-major']

@@ -8,7 +8,6 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowExport from '../../../src/commands/flow/export.js';
@@ -48,7 +47,7 @@ describe('flow export command', (): void => {
     const outputFile = join(directory, 'flows', 'Source_Flow.flow-meta.xml');
     const flags = {
       'api-name': 'Source_Flow',
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'flow-version': 7,
       format: 'xml' as const,
       status: 'draft' as const,

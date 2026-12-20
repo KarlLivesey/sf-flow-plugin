@@ -54,7 +54,7 @@ function lintResult(): FlowLintResult {
 
 function withoutFingerprint(finding: FlowLintFinding): Omit<FlowLintFinding, 'fingerprint'> {
   const { fingerprint: _fingerprint, ...legacy } = finding;
-  void _fingerprint;
+  expect(_fingerprint).to.be.a('string');
   return legacy;
 }
 

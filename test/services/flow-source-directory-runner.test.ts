@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { expect } from 'chai';
 
 import { checkSourceDirectory } from '../../src/services/flow-source-directory-runner.js';
-import type { SalesforceCodeAnalyzerFlowService } from '../../src/services/salesforce-code-analyzer-flow-service.js';
+import { SalesforceCodeAnalyzerFlowService } from '../../src/services/salesforce-code-analyzer-flow-service.js';
 import type { FlowCheckKind } from '../../src/types/flow-check.js';
 
 const FLOW_XML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -44,7 +44,7 @@ describe('Flow source directory runner snapshot verification', (): void => {
           excludedChecks: [],
           recursive: false,
           maxDepth: 0,
-          analyzer: {} as SalesforceCodeAnalyzerFlowService,
+          analyzer: new SalesforceCodeAnalyzerFlowService(),
           progress: (): void => undefined,
           rules: [],
           excludedRules: [],

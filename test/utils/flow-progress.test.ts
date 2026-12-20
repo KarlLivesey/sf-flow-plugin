@@ -9,7 +9,7 @@ import { expect } from 'chai';
 
 import { withFlowProgress } from '../../src/utils/flow-progress.js';
 
-function fakeSpinner(events: string[]): Spinner {
+function fakeSpinner(events: string[]): Pick<Spinner, 'start' | 'stop' | 'status'> {
   return {
     set status(value: string | undefined) {
       events.push(`status:${value ?? ''}`);
@@ -20,7 +20,7 @@ function fakeSpinner(events: string[]): Spinner {
     stop: (): void => {
       events.push('stop');
     },
-  } as Spinner;
+  };
 }
 
 describe('withFlowProgress', (): void => {

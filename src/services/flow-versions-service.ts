@@ -118,6 +118,16 @@ function createResult(
   };
 }
 
+function isValidDateRange(after: string | undefined, before: string | undefined): boolean {
+  return (
+    (after === undefined || flowVersionDateFilterSchema.safeParse(after).success) &&
+    (before === undefined || flowVersionDateFilterSchema.safeParse(before).success) &&
+    (after === undefined ||
+      before === undefined ||
+      parseFlowVersionDateFilter(after) < parseFlowVersionDateFilter(before))
+  );
+}
+
 export class FlowVersionsService {
   public constructor(private readonly gateway: FlowDefinitionGateway) {}
 
@@ -127,17 +137,8 @@ export class FlowVersionsService {
   ): Promise<FlowVersionsResult> {
     if (
       !request.statuses.every((status) => flowVersionStatusFilterSchema.safeParse(status).success) ||
-      (request.createdBefore !== undefined && !flowVersionDateFilterSchema.safeParse(request.createdBefore).success) ||
-      (request.createdAfter !== undefined && !flowVersionDateFilterSchema.safeParse(request.createdAfter).success) ||
-      (request.modifiedBefore !== undefined &&
-        !flowVersionDateFilterSchema.safeParse(request.modifiedBefore).success) ||
-      (request.modifiedAfter !== undefined && !flowVersionDateFilterSchema.safeParse(request.modifiedAfter).success) ||
-      (request.createdBefore !== undefined &&
-        request.createdAfter !== undefined &&
-        parseFlowVersionDateFilter(request.createdAfter) >= parseFlowVersionDateFilter(request.createdBefore)) ||
-      (request.modifiedBefore !== undefined &&
-        request.modifiedAfter !== undefined &&
-        parseFlowVersionDateFilter(request.modifiedAfter) >= parseFlowVersionDateFilter(request.modifiedBefore)) ||
+      !isValidDateRange(request.createdAfter, request.createdBefore) ||
+      !isValidDateRange(request.modifiedAfter, request.modifiedBefore) ||
       !flowVersionSortSchema.safeParse(request.sort).success ||
       !flowSortOrderSchema.safeParse(request.order).success ||
       (request.limit !== undefined && !positiveFlowVersionSchema.safeParse(request.limit).success)

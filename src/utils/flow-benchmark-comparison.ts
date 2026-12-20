@@ -14,7 +14,7 @@ import { fingerprintBenchmarkInputs } from './flow-benchmark-fingerprint.js';
 
 const statisticsSchema = z
   .object({
-    percentiles: z.array(z.object({ percentile: z.number().gt(0).max(100), value: z.number().finite().nonnegative() })),
+    percentiles: z.array(z.object({ percentile: z.number().gt(0).max(100), value: z.number().nonnegative() })),
   })
   .nullable();
 const baselineSchema = z.object({
@@ -55,7 +55,7 @@ export interface BenchmarkComparison {
 }
 
 export function parseRegressionPercent(value: string): number {
-  const parsed = z.coerce.number().finite().nonnegative().safeParse(value);
+  const parsed = z.coerce.number().nonnegative().safeParse(value);
   if (value.trim() === '' || !parsed.success) {
     throw flowBenchmarkFailed('--max-regression must be a finite nonnegative percentage.');
   }

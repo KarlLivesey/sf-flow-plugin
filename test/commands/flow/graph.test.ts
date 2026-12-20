@@ -8,7 +8,6 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowGraph, { type GraphFlagValues } from '../../../src/commands/flow/graph.js';
@@ -73,7 +72,7 @@ function graphFlags(): GraphFlagValues {
   return {
     'api-name': 'Order_Processing',
     'source-file': undefined,
-    'target-org': createCommandOrg({} as Connection),
+    'target-org': createCommandOrg(),
     'flow-version': 3,
     'subflow-version': 'latest',
     format: 'mermaid',

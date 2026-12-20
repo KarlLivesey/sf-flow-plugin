@@ -17,7 +17,7 @@ const organisationResultSchema = z.object({
 
 const actionErrorSchema = z.union([
   z.string(),
-  z.object({ message: z.string().optional(), statusCode: z.string().optional() }).passthrough(),
+  z.object({ message: z.string().optional(), statusCode: z.string().optional() }).loose(),
 ]);
 
 const transportErrorSchema = z
@@ -27,7 +27,7 @@ const transportErrorSchema = z
     name: z.unknown().optional(),
     statusCode: z.unknown().optional(),
   })
-  .passthrough();
+  .loose();
 const transportCodeSchema = z.string().regex(/^[A-Z][A-Z0-9_]*$/u);
 const transportStatusSchema = z.union([z.number().int().min(100).max(599), z.string().regex(/^[A-Z][A-Z0-9_]*$/u)]);
 

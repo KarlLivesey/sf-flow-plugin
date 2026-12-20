@@ -24,7 +24,6 @@ export type JsonPrimitive = boolean | null | number | string;
 export type JsonValue = JsonPrimitive | JsonObject | JsonValue[];
 
 // A recursive JSON object cannot use Record without creating a circular type alias.
-// eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style
 export interface JsonObject {
   [key: string]: JsonValue;
 }

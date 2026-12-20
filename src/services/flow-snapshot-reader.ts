@@ -19,7 +19,7 @@ import { snapshotDigest } from './flow-snapshot-service.js';
 const name = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/u);
 const manifestSchema = z.object({
   schemaVersion: z.literal(1),
-  createdAt: z.string().datetime(),
+  createdAt: z.iso.datetime(),
   targetOrg: z.string().min(1),
   versionSelector: z.union([z.literal('active'), z.literal('latest'), z.number().int().positive()]),
   selection: z.object({ apiNames: z.array(name), namespace: name.nullable() }),

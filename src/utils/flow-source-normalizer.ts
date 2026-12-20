@@ -71,11 +71,11 @@ function normaliseOne(value: unknown, schema: FieldSchema | undefined, field: st
     );
   }
   const fields = schema?.kind === 'object' ? schema.fields : undefined;
-  return Object.fromEntries(
+  return Object.fromEntries<JsonValue>(
     Object.entries(value)
       .filter(([name]) => name !== '$')
       .map(([name, child]) => [name, normaliseField(child, fields?.[name], `${field}.${name}`)])
-  ) as JsonObject;
+  );
 }
 
 function normaliseField(value: unknown, schema: FieldSchema | undefined, field: string): JsonValue {
@@ -85,9 +85,9 @@ function normaliseField(value: unknown, schema: FieldSchema | undefined, field: 
 }
 
 export function normaliseFlowSourceMetadata(value: Record<string, unknown>): JsonObject {
-  return Object.fromEntries(
+  return Object.fromEntries<JsonValue>(
     Object.entries(value)
       .filter(([name]) => name !== '$')
       .map(([name, child]) => [name, normaliseField(child, flowSourceRootFields[name], `Flow.${name}`)])
-  ) as JsonObject;
+  );
 }

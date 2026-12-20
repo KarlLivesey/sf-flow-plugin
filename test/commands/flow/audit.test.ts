@@ -4,7 +4,6 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowAudit from '../../../src/commands/flow/audit.js';
@@ -34,7 +33,7 @@ describe('flow audit command', (): void => {
 describe('flow audit command execution', (): void => {
   it('passes the authenticated username to the audit service', async (): Promise<void> => {
     const flags = {
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'api-name': ['Order_Processing'],
       type: ['AutoLaunchedFlow'],
       namespace: 'example',
@@ -61,7 +60,7 @@ describe('flow audit command execution', (): void => {
 
   it('sets a failing process status when requested and findings are present', async (): Promise<void> => {
     const flags = {
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'api-name': undefined,
       type: undefined,
       namespace: undefined,

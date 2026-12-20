@@ -14,7 +14,7 @@ import { rollbackRunResult, runFlags } from '../../helpers/flow-run-command-fixt
 
 function debugFlags(): Omit<ReturnType<typeof runFlags>, 'rollback'> {
   const { rollback, ...flags } = runFlags();
-  void rollback;
+  expect(rollback).to.equal(false);
   return flags;
 }
 

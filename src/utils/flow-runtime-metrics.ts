@@ -13,15 +13,15 @@ import type {
 } from '../types/flow-metrics.js';
 
 const numericValueSchema = z.union([
-  z.number().finite(),
+  z.number(),
   z
     .string()
     .regex(/^-?\d+(?:\.\d+)?$/)
     .transform(Number),
 ]);
-const countValueSchema = numericValueSchema.pipe(z.number().int().nonnegative().safe());
+const countValueSchema = numericValueSchema.pipe(z.number().int().nonnegative());
 const nullableDurationValueSchema = numericValueSchema
-  .pipe(z.number().nonnegative().finite())
+  .pipe(z.number().nonnegative())
   .nullable()
   .optional()
   .transform((value) => value ?? null);

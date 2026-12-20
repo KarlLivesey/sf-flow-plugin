@@ -4,7 +4,6 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -14,6 +13,7 @@ import {
 } from '../../src/services/apex-soap-execute-anonymous.js';
 import { ApexSoapFlowBenchmarkGateway } from '../../src/services/apex-soap-flow-benchmark-gateway.js';
 import { FlowBenchmarkExecutionError } from '../../src/utils/flow-benchmark-error.js';
+import { createTestConnection } from '../helpers/command-org.js';
 
 const request = {
   apiName: 'Calculate_Discount',
@@ -44,7 +44,7 @@ describe('ApexSoapFlowBenchmarkGateway success', (): void => {
       durationMilliseconds: 42.5,
     });
 
-    const sample = await new ApexSoapFlowBenchmarkGateway({} as Connection).execute(request);
+    const sample = await new ApexSoapFlowBenchmarkGateway(createTestConnection()).execute(request);
 
     expect(execute.calledOnce).to.equal(true);
     expect(execute.firstCall.args[0]).to.include({ logLevel: 'detailed', timeoutMilliseconds: 120_000 });
@@ -66,7 +66,7 @@ describe('ApexSoapFlowBenchmarkGateway failures', (): void => {
   it('does not retry an ambiguous SOAP failure', async (): Promise<void> => {
     const execute = sinon.stub(ApexSoapExecuteAnonymous.prototype, 'execute').rejects(new Error('socket closed'));
 
-    const error = await new ApexSoapFlowBenchmarkGateway({} as Connection)
+    const error = await new ApexSoapFlowBenchmarkGateway(createTestConnection())
       .execute(request)
       .catch((caught: unknown) => caught);
 
@@ -81,7 +81,7 @@ describe('ApexSoapFlowBenchmarkGateway failures', (): void => {
       .stub(ApexSoapExecuteAnonymous.prototype, 'execute')
       .rejects(Object.assign(new Error('request timed out'), { code: 'ETIMEDOUT' }));
 
-    const error = await new ApexSoapFlowBenchmarkGateway({} as Connection)
+    const error = await new ApexSoapFlowBenchmarkGateway(createTestConnection())
       .execute(request)
       .catch((caught: unknown) => caught);
 
@@ -105,7 +105,7 @@ describe('ApexSoapFlowBenchmarkGateway response validation', (): void => {
       .stub(ApexSoapExecuteAnonymous.prototype, 'execute')
       .rejects(new ApexSoapResponseValidationError(new Error('schema failure'), 'malformed response log'));
 
-    const error = await new ApexSoapFlowBenchmarkGateway({} as Connection)
+    const error = await new ApexSoapFlowBenchmarkGateway(createTestConnection())
       .execute(request)
       .catch((caught: unknown) => caught);
 
@@ -139,7 +139,7 @@ describe('ApexSoapFlowBenchmarkGateway compile failures', (): void => {
       durationMilliseconds: 12,
     });
 
-    const sample = await new ApexSoapFlowBenchmarkGateway({} as Connection).execute(request);
+    const sample = await new ApexSoapFlowBenchmarkGateway(createTestConnection()).execute(request);
 
     expect(sample.transport.execution).to.deep.include({ compiled: false, compileProblem: 'Unexpected token' });
     expect(sample.transport.rawLog).to.equal('compile failure log');
@@ -156,7 +156,7 @@ describe('ApexSoapFlowBenchmarkGateway permission failures', (): void => {
       .stub(ApexSoapExecuteAnonymous.prototype, 'execute')
       .rejects(Object.assign(new Error('INSUFFICIENT_ACCESS: denied'), { name: 'ERROR_HTTP_500' }));
 
-    const error = await new ApexSoapFlowBenchmarkGateway({} as Connection)
+    const error = await new ApexSoapFlowBenchmarkGateway(createTestConnection())
       .execute(request)
       .catch((caught: unknown) => caught);
 

@@ -61,7 +61,7 @@ export function transportCodes(error: unknown): string[] {
       name: z.unknown().optional(),
       statusCode: z.unknown().optional(),
     })
-    .passthrough()
+    .loose()
     .safeParse(error);
   if (!parsed.success) {
     return [];

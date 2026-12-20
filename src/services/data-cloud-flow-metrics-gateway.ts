@@ -46,7 +46,7 @@ const httpErrorSchema = z
     status: z.unknown().optional(),
     statusCode: z.unknown().optional(),
   })
-  .passthrough();
+  .loose();
 const httpCodeSchema = z.string().regex(/^[A-Z][A-Z0-9_]*$/u);
 const httpStatusSchema = z.number().int();
 

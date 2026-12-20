@@ -21,7 +21,7 @@ export async function prepareSalesforceCodeAnalyzer(
 ): Promise<void> {
   await ensureSalesforceCodeAnalyzer(service, {
     noPrompt,
-    canPrompt: !command.jsonEnabled() && Boolean(process.stdin.isTTY) && Boolean(process.stdout.isTTY),
+    canPrompt: !command.jsonEnabled() && [process.stdin, process.stdout].every((stream) => stream.isTTY),
     confirm: async () =>
       command.confirm({
         message: 'Salesforce Code Analyzer is required for Flow linting. Install @salesforce/plugin-code-analyzer now',

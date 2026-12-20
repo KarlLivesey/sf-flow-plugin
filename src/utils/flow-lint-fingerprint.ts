@@ -23,7 +23,7 @@ export function createFlowLintFingerprint(input: FlowLintFingerprintInput): stri
 
 export function legacyFlowLintFingerprint(finding: Omit<FlowLintFinding, 'fingerprint'>): string {
   const hardCodedId =
-    finding.rule === 'hard-coded-id' ? finding.message.match(/[A-Za-z0-9]{15}(?:[A-Za-z0-9]{3})?/) : null;
+    finding.rule === 'hard-coded-id' ? /[A-Za-z0-9]{15}(?:[A-Za-z0-9]{3})?/.exec(finding.message) : null;
   return createFlowLintFingerprint({
     rule: finding.rule,
     ...(finding.element === null ? {} : { element: finding.element }),

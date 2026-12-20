@@ -7,7 +7,6 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 import FlowSnapshot from '../../../src/commands/flow/snapshot.js';
 import FlowDrift from '../../../src/commands/flow/drift.js';
@@ -38,7 +37,7 @@ describe('Snapshot and drift CLI results', (): void => {
       'api-name': undefined,
       namespace: undefined,
       'flow-version': 'latest',
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'api-version': undefined,
       'output-dir': directory,
     });
@@ -56,7 +55,7 @@ describe('Snapshot and drift CLI results', (): void => {
     );
     $$.SANDBOX.stub(FlowDrift.prototype, 'parseFlags').resolves({
       snapshot: join(directory, 'snapshot.json'),
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'api-version': undefined,
       'fail-on-drift': true,
     });
@@ -97,7 +96,7 @@ async function unmanagedDrift(directory: string, options: { keepUnmanaged: boole
   );
   $$.SANDBOX.stub(FlowDrift.prototype, 'parseFlags').resolves({
     snapshot: join(directory, 'snapshot.json'),
-    'target-org': createCommandOrg({} as Connection),
+    'target-org': createCommandOrg(),
     'api-version': undefined,
     'fail-on-drift': false,
   });

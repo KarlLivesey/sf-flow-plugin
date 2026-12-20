@@ -7,7 +7,6 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowBenchmark, { type BenchmarkFlagValues } from '../../../src/commands/flow/benchmark.js';
@@ -45,7 +44,7 @@ const result: FlowBenchmarkResult = {
 function flags(): BenchmarkFlagValues {
   return {
     'api-name': 'Calculate_Discount',
-    'target-org': createCommandOrg({} as Connection),
+    'target-org': createCommandOrg(),
     input: ['percentage=10'],
     'input-file': undefined,
     iterations: 4,

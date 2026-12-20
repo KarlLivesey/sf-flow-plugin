@@ -4,7 +4,6 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import type { Connection } from '@salesforce/core';
 import { expect } from 'chai';
 
 import FlowMetrics from '../../../src/commands/flow/metrics.js';
@@ -62,7 +61,7 @@ describe('flow metrics command', (): void => {
   it('passes the traversal selection to the metrics service', async (): Promise<void> => {
     const flags = {
       'api-name': 'Flow_A',
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'flow-version': 'latest' as const,
       recursive: true,
       'subflow-version': 'active' as const,
@@ -94,7 +93,7 @@ describe('flow metrics command qualified output', (): void => {
   it('qualifies the root title and every Flow table row', async (): Promise<void> => {
     const flags = {
       'api-name': 'Flow_A',
-      'target-org': createCommandOrg({} as Connection),
+      'target-org': createCommandOrg(),
       'flow-version': 'latest' as const,
       recursive: true,
       'subflow-version': 'active' as const,
