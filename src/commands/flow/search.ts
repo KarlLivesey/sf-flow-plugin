@@ -38,6 +38,8 @@ export default class FlowSearch extends SfCommand<FlowSearchResult> {
       summary: messages.getMessage('flags.kind.summary'),
     })(),
     'case-sensitive': Flags.boolean({ default: false, summary: messages.getMessage('flags.case-sensitive.summary') }),
+    exact: Flags.boolean({ default: false, summary: messages.getMessage('flags.exact.summary') }),
+    'fail-on-match': Flags.boolean({ default: false, summary: messages.getMessage('flags.fail-on-match.summary') }),
   };
 
   public async run(): Promise<FlowSearchResult> {
@@ -47,6 +49,7 @@ export default class FlowSearch extends SfCommand<FlowSearchResult> {
       searchFlowDocuments(await commandDocuments(flags, progress), flags.query, {
         kind: flags.kind,
         caseSensitive: flags['case-sensitive'],
+        exact: flags.exact,
       })
     );
     this.table({
@@ -58,6 +61,9 @@ export default class FlowSearch extends SfCommand<FlowSearchResult> {
         { key: 'value', name: 'Value' },
       ],
     });
+    if (flags['fail-on-match'] && result.matches.length > 0) {
+      process.exitCode = 1;
+    }
     return result;
   }
 }

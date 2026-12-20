@@ -2,6 +2,12 @@
 
 All notable user-visible changes to this project will be documented in this file.
 
+## 1.7.0 - 2026-12-20
+
+### Added
+
+- `sf flow search --exact` matches whole metadata values. Add `--fail-on-match` to report matches and exit with status 1 in CI.
+
 ## 1.6.35 - 2026-12-20
 
 ### Changed

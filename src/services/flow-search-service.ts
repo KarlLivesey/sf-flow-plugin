@@ -48,26 +48,26 @@ function matchesKind(location: FlowMetadataLocation, kind: FlowSearchKind, docum
   }
 }
 
-/** Literal substring search (not regex). Component kinds select explicit metadata fields. */
+/** Component kinds select explicit metadata fields before literal value matching. */
 export function searchFlowDocuments(
   documents: ReadonlyArray<FlowDocument>,
   query: string,
-  options: { kind: FlowSearchKind; caseSensitive: boolean }
+  { kind, caseSensitive, exact = false }: { kind: FlowSearchKind; caseSensitive: boolean; exact?: boolean }
 ): FlowSearchResult {
   if (query.trim().length === 0) {
     throw flowInspectionFailed('A non-empty literal search query is required.');
   }
-  const normalise = (value: string): string => (options.caseSensitive ? value : value.toLowerCase());
+  const normalise = (value: string): string => (caseSensitive ? value : value.toLowerCase());
+  const needle = normalise(query);
+  const matchesValue = (value: string): boolean =>
+    exact ? normalise(value) === needle : normalise(value).includes(needle);
   return {
     query,
-    kind: options.kind,
+    kind,
     flowsScanned: documents.length,
     matches: documents.flatMap((document) =>
       metadataLocations(document.metadata)
-        .filter(
-          (location) =>
-            matchesKind(location, options.kind, document) && normalise(location.value).includes(normalise(query))
-        )
+        .filter((location) => matchesKind(location, kind, document) && matchesValue(location.value))
         .map((location) => ({
           ...location,
           flow: document.description.qualifiedName,
