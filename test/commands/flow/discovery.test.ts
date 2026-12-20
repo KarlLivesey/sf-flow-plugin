@@ -17,13 +17,18 @@ import { renderFlowMetadataXmlForComparison } from '../../../src/utils/flow-meta
 import { documentFixture } from '../../helpers/flow-document-fixtures.js';
 import { expectErrorName } from '../../helpers/fake-flow-gateway.js';
 
+const objectQuery = ['--query', 'account', '--kind', 'object', '--json'];
+
 async function writeDiscoveryFile(file: string): Promise<void> {
   await writeFile(
     file,
     renderFlowMetadataXmlForComparison(
       documentFixture({
         constants: [{ name: 'Greeting', dataType: 'String', value: { stringValue: 'Hello' } }],
-        recordLookups: [{ name: 'Find_Account', object: 'Account' }],
+        recordLookups: [
+          { name: 'Find_Account', object: 'Account' },
+          { name: 'Find_History', object: 'AccountHistory' },
+        ],
       }).metadata
     )
   );
@@ -49,17 +54,13 @@ describe('Local Flow discovery commands', (): void => {
   });
 
   it('searches local XML without an org and returns qualified JSON identities', async (): Promise<void> => {
-    const result = await FlowSearch.run([
-      '--source-dir',
-      directory,
-      '--query',
-      'Account',
-      '--kind',
-      'object',
-      '--json',
-    ]);
+    const result = await FlowSearch.run(['--source-dir', directory, ...objectQuery]);
     expect(result.matches[0]?.flow).to.equal('managed__Root_Flow');
+    expect(result.matches.map((match) => match.value)).to.deep.equal(['Account', 'AccountHistory']);
+    expect(process.exitCode).to.equal(undefined);
   });
+
+  it('retains the report and fails only for matching whole values', async (): Promise<void> => verifyExactSearch(file));
 
   it('returns resources from a single local file', async (): Promise<void> => {
     const result = await FlowResources.run(['--source-file', file, '--json']);
@@ -82,6 +83,21 @@ describe('Local Flow discovery commands', (): void => {
     );
   });
 });
+
+async function verifyExactSearch(file: string): Promise<void> {
+  const args = ['--source-file', file, ...objectQuery, '--exact', '--fail-on-match'];
+  const previous = process.exitCode;
+  try {
+    const noMatch = await FlowSearch.run([...args, '--case-sensitive']);
+    expect(noMatch.matches).to.deep.equal([]);
+    expect(process.exitCode).to.equal(previous);
+    const result = await FlowSearch.run(args);
+    expect(result.matches.map((match) => match.value)).to.deep.equal(['Account']);
+    expect(process.exitCode).to.equal(1);
+  } finally {
+    process.exitCode = previous;
+  }
+}
 
 async function verifyLiteralWhitespace(file: string): Promise<void> {
   const result = await FlowSearch.run(['--source-file', file, '--query', ' Account ', '--json']);

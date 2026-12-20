@@ -496,6 +496,8 @@
       "api-name",
       "api-version",
       "case-sensitive",
+      "exact",
+      "fail-on-match",
       "flags-dir",
       "flow-version",
       "json",

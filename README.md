@@ -1,10 +1,9 @@
 # sf-flow-plugin
 
 `sf-flow-plugin` adds Salesforce CLI commands for inspecting, validating, measuring, exporting, invoking and safely
-managing Flow versions. Most commands use an authenticated org; `flow lint`, `flow check`, `flow describe` and
-`flow graph` can instead analyse a local `.flow-meta.xml` file. The plugin can also report indexed metadata
-dependencies and create complete Flow-source bundles containing recursively referenced subflows. The commands do not
-require a Salesforce DX project.
+managing Flow versions. You can search, inspect, compare and validate local Flow XML without signing in to an org.
+The plugin can also report indexed metadata dependencies and bundle a Flow with all its nested subflows.
+You can run these commands outside a Salesforce DX project.
 
 The package is implemented in strict TypeScript using the current Salesforce external-plugin template, `@salesforce/core`, `@salesforce/sf-plugins-core`, oclif, and Zod runtime validation.
 
@@ -12,8 +11,7 @@ The package is implemented in strict TypeScript using the current Salesforce ext
 
 - Node.js 22.19 or later.
 - A current Salesforce CLI installation.
-- An authenticated Salesforce org whose user can read Flow Tooling API records, except for local `--source-file`
-  analysis.
+- An authenticated Salesforce org with Flow Tooling API read access for commands that read org metadata.
 - Salesforce Code Analyzer and any dependencies it requires when local source analysis includes lint.
 - Tooling API update or deletion access for commands that mutate `FlowDefinition` or `Flow` records.
 - Access to the selected active autolaunched Flow and its referenced data when using `sf flow run`.
@@ -70,6 +68,7 @@ New inspection commands also support local XML where applicable:
 
 ```bash
 sf flow search --source-dir force-app/main/default/flows --query Account --kind object
+sf flow search --source-dir force-app/main/default/flows --query Legacy_Flow --kind subflow --exact --fail-on-match --json
 sf flow search --target-org staging --query My_Apex_Action --kind apex
 sf flow resources --api-name My_Flow --flow-version active
 sf flow explain --source-file force-app/main/default/flows/My_Flow.flow-meta.xml --element Check_Account
@@ -77,10 +76,16 @@ sf flow snapshot --api-name My_Flow --api-name Another_Flow --output-dir snapsho
 sf flow drift --snapshot snapshots/review/snapshot.json --target-org staging --fail-on-drift
 ```
 
-Search is a literal substring match, case-insensitive unless `--case-sensitive` is set. `--kind` accepts `text`,
-`object`, `field`, `apex` and `subflow`; reference filters search explicit metadata fields, not inferred runtime
-dependencies. Field references can be resource-qualified rather than object-qualified. An unfiltered org search
-reads each selected version's metadata; narrow it with repeatable `--api-name` and `--namespace` in large orgs.
+Search matches literal substrings by default. For example, `--query Account --kind object` finds both `Account`
+and `AccountHistory`. Add `--exact` to match the entire stored value, including any qualifiers. Both modes ignore
+letter case unless you add `--case-sensitive`.
+
+Use `--fail-on-match` in CI to catch references to retired components. A successful search exits with status 1
+if it finds matches and 0 otherwise. The full report is available in either case with `--json`.
+
+`--kind` accepts `text`, `object`, `field`, `apex` and `subflow`. Reference filters inspect explicit metadata fields.
+A field reference can include a resource name. In large orgs, limit metadata reads with repeatable `--api-name`
+and `--namespace`.
 
 Resources and explanations select exactly one Flow. Resource usage includes references from other resources but
 excludes self-declarations. Dynamic references and external callers cannot be inferred. Explanations show stored
