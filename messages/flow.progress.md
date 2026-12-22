@@ -173,3 +173,47 @@ Saving Flow snapshot
 # actions.drift
 
 Checking Flow drift
+
+# actions.coverage
+
+Measuring Flow test coverage
+
+# actions.impact
+
+Finding affected Flows
+
+# actions.rollback
+
+Rolling back Flows
+
+# actions.run-mode
+
+Reading Flow run modes
+
+# actions.trigger-order
+
+Working out Flow trigger order
+
+# stages.loading-coverage
+
+Loading Flow test coverage
+
+# stages.checking-snapshot
+
+Checking the version against the snapshot
+
+# actions.interviews
+
+Listing Flow interviews
+
+# actions.delete-interviews
+
+Deleting Flow interviews
+
+# stages.loading-interviews
+
+Loading Flow interviews
+
+# stages.deleting-interviews
+
+Deleting Flow interviews

@@ -1,0 +1,143 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$ref": "#/definitions/FlowDeleteInterviewsResult",
+  "definitions": {
+    "FlowDeleteInterviewsResult": {
+      "type": "object",
+      "properties": {
+        "targetOrg": {
+          "type": "string"
+        },
+        "plannedDeletions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FlowInterviewEntry"
+          }
+        },
+        "deleted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "alreadyGone": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Interviews that finished or were deleted by someone else first."
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "error"],
+            "additionalProperties": false
+          }
+        },
+        "skippedActive": {
+          "type": "number",
+          "description": "Interviews left alone because they run on the active version, which was not named."
+        },
+        "skippedRunning": {
+          "type": "number",
+          "description": "Interviews left alone because they are running now."
+        },
+        "changed": {
+          "type": "boolean"
+        },
+        "dryRun": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "targetOrg",
+        "plannedDeletions",
+        "deleted",
+        "alreadyGone",
+        "failures",
+        "skippedActive",
+        "skippedRunning",
+        "changed",
+        "dryRun"
+      ],
+      "additionalProperties": false
+    },
+    "FlowInterviewEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "label": {
+          "type": ["string", "null"]
+        },
+        "currentElement": {
+          "type": ["string", "null"]
+        },
+        "pauseReason": {
+          "type": ["string", "null"]
+        },
+        "owner": {
+          "type": ["string", "null"]
+        },
+        "createdDate": {
+          "type": "string"
+        },
+        "lastModifiedDate": {
+          "type": "string"
+        },
+        "flow": {
+          "type": ["string", "null"],
+          "description": "Qualified Flow name, or null when the interview's Flow version could not be read."
+        },
+        "versionNumber": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FlowVersionNumber"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "versionStatus": {
+          "type": ["string", "null"]
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the interview runs on the version that is active now."
+        }
+      },
+      "required": [
+        "active",
+        "createdDate",
+        "currentElement",
+        "flow",
+        "id",
+        "label",
+        "lastModifiedDate",
+        "owner",
+        "pauseReason",
+        "status",
+        "versionNumber",
+        "versionStatus"
+      ],
+      "additionalProperties": false
+    },
+    "FlowVersionNumber": {
+      "type": "number"
+    }
+  }
+}

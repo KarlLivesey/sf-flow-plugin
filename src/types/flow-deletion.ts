@@ -31,6 +31,8 @@ export interface FlowDeleteVersionResult {
   expectedActiveVersion: FlowVersionNumber | null;
   expectedLatestVersion: FlowVersionNumber | null;
   plan: FlowDeleteVersionPlan;
+  /** Interviews that stop Salesforce deleting this version. Null when they were not or could not be checked. */
+  blockingInterviews: number | null;
   changed: boolean;
   dryRun: boolean;
   targetOrg: string;

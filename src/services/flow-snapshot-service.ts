@@ -44,7 +44,7 @@ function snapshotFile(
 /** Capture exact resolved metadata without activating it. Existing snapshot files are never overwritten. */
 export async function saveFlowSnapshot(
   documents: ReadonlyArray<FlowDocument>,
-  selection: DocumentSelection,
+  selection: DocumentSelection & { inactiveFlows?: string[] },
   outputDir: string
 ): Promise<FlowSnapshotResult> {
   const directory = resolve(outputDir);
@@ -57,7 +57,9 @@ export async function saveFlowSnapshot(
     selection: {
       apiNames: selection.apiNames.length === 0 ? [] : documents.map((document) => document.description.qualifiedName),
       namespace: selection.namespace ?? null,
+      ...(selection.skipInactive === true ? { skipInactive: true } : {}),
     },
+    ...(selection.skipInactive === true ? { inactiveFlows: selection.inactiveFlows ?? [] } : {}),
     flows: files.map((file) => file.entry),
   };
   await writeFlowBundleFiles(

@@ -9,6 +9,7 @@ import { expect } from 'chai';
 import { FlowDeleteVersionService } from '../../src/services/flow-delete-version-service.js';
 import type { FlowDeleteVersionRequest } from '../../src/types/flow-deletion.js';
 import { expectErrorName, FakeFlowGateway, flowDefinition, flowVersion } from '../helpers/fake-flow-gateway.js';
+import { FakeInterviewGateway, interview } from '../helpers/fake-interview-gateway.js';
 
 const definitionId = '300000000000001';
 const first = flowVersion(definitionId, 1, 'Obsolete');
@@ -118,5 +119,21 @@ describe('FlowDeleteVersionService mutation', (): void => {
     const fake = gateway();
     fake.allowVersionDeletes = false;
     await expectErrorName(new FlowDeleteVersionService(fake).deleteVersion(request()), 'FlowMutationPermissionDenied');
+  });
+});
+
+describe('FlowDeleteVersionService interviews', (): void => {
+  it('reports interviews in a dry run and refuses the deletion while they remain', async (): Promise<void> => {
+    const fake = gateway();
+    const service = new FlowDeleteVersionService(fake, new FakeInterviewGateway([interview(1, first.id)]));
+    expect(await service.deleteVersion(request())).to.include({ blockingInterviews: 1, changed: false });
+    await expectErrorName(service.deleteVersion(request({ dryRun: false })), 'FlowDeleteVersionFailed');
+    expect(fake.deletes).to.deep.equal([]);
+  });
+
+  it('deletes a version that has no interviews', async (): Promise<void> => {
+    const service = new FlowDeleteVersionService(gateway(), new FakeInterviewGateway([interview(1, active.id)]));
+    const result = await service.deleteVersion(request({ dryRun: false }));
+    expect(result).to.include({ blockingInterviews: 0, changed: true });
   });
 });

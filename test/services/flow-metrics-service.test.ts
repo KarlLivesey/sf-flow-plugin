@@ -67,7 +67,7 @@ describe('FlowMetricsService', (): void => {
     expect(result.totals.subflows).to.equal(1);
     expect(result.recursive).to.equal(true);
     expect(result.dataCloud).to.equal(null);
-    expect(gateway.metadataQueries).to.deep.equal(['301000000000000001', '301000000000100002']);
+    expect(gateway.metadataQueries).to.deep.equal(['301000000010001', '301000001010002']);
   });
 });
 

@@ -29,6 +29,7 @@ const result: FlowPruneResult = {
   plannedDeletions: [],
   deletedVersions: [],
   skippedVersions: [],
+  blockedVersions: null,
   changed: false,
   dryRun: true,
   targetOrg: 'admin@example.com',

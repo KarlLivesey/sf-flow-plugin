@@ -20,11 +20,14 @@ export interface FlowSnapshotResult {
   createdAt: string;
   targetOrg: string;
   versionSelector: FlowComparisonVersionSelector;
-  selection: { apiNames: string[]; namespace: string | null };
+  selection: { apiNames: string[]; namespace: string | null; skipInactive?: boolean | undefined };
+  /** Flows left out by --skip-inactive because no version was active. */
+  inactiveFlows?: string[] | undefined;
   flows: FlowSnapshotEntry[];
 }
 
 export interface FlowDriftResult {
+  ignoreEndElements?: boolean;
   snapshotOrg: string;
   targetOrg: string;
   different: boolean;

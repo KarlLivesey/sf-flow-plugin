@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$ref": "#/definitions/FlowRunModeResult",
+  "definitions": {
+    "FlowRunModeResult": {
+      "type": "object",
+      "properties": {
+        "flowsScanned": {
+          "type": "number"
+        },
+        "contexts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FlowRunContext"
+          }
+        },
+        "explicitOnly": {
+          "type": "boolean"
+        },
+        "flows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FlowRunModeEntry"
+          }
+        }
+      },
+      "required": ["flowsScanned", "contexts", "explicitOnly", "flows"],
+      "additionalProperties": false
+    },
+    "FlowRunContext": {
+      "type": "string",
+      "enum": ["system-without-sharing", "system-with-sharing", "user", "launch-dependent", "unknown"]
+    },
+    "FlowRunModeEntry": {
+      "type": "object",
+      "properties": {
+        "runInMode": {
+          "type": "string"
+        },
+        "context": {
+          "$ref": "#/definitions/FlowRunContext"
+        },
+        "flow": {
+          "type": "string"
+        },
+        "version": {
+          "type": ["number", "null"]
+        },
+        "status": {
+          "type": "string"
+        },
+        "processType": {
+          "type": "string"
+        },
+        "triggerType": {
+          "type": ["string", "null"]
+        }
+      },
+      "required": ["context", "flow", "processType", "runInMode", "status", "triggerType", "version"],
+      "additionalProperties": false
+    }
+  }
+}

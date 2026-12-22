@@ -163,7 +163,7 @@ describe('Salesforce Code Analyzer installation consent', (): void => {
         return JSON.stringify(
           inspections === 1
             ? [{ name: CODE_ANALYZER_PLUGIN_FOR_TEST, type: 'jit' }]
-            : [{ name: CODE_ANALYZER_PLUGIN_FOR_TEST, type: 'user' }]
+            : [{ name: CODE_ANALYZER_PLUGIN_FOR_TEST, type: 'user', version: '5.17.0' }]
         );
       }
       return '';
@@ -188,7 +188,7 @@ describe('Salesforce Code Analyzer installation consent', (): void => {
     const runner = new FakeProcessRunner(async () =>
       JSON.stringify([{ name: CODE_ANALYZER_PLUGIN_FOR_TEST, alias: 'code-analyzer', type: 'jit' }])
     );
-    expect(await new SalesforceCodeAnalyzerFlowService(runner).isInstalled()).to.equal(false);
+    expect(await new SalesforceCodeAnalyzerFlowService(runner).findInstalled()).to.equal(null);
     expect(runner.calls[0]).to.deep.equal(['plugins', '--json']);
   });
 });
@@ -199,13 +199,13 @@ describe('Salesforce Code Analyzer plugin inspection failures', (): void => {
       throw new Error('sf plugins failed.');
     });
 
-    await expectErrorName(new SalesforceCodeAnalyzerFlowService(runner).isInstalled(), 'FlowCodeAnalyzerFailed');
+    await expectErrorName(new SalesforceCodeAnalyzerFlowService(runner).findInstalled(), 'FlowCodeAnalyzerFailed');
   });
 
   it('reports invalid plugin inspection output instead of treating it as not installed', async (): Promise<void> => {
     const runner = new FakeProcessRunner(async () => '{"status":0}');
 
-    await expectErrorName(new SalesforceCodeAnalyzerFlowService(runner).isInstalled(), 'FlowCodeAnalyzerFailed');
+    await expectErrorName(new SalesforceCodeAnalyzerFlowService(runner).findInstalled(), 'FlowCodeAnalyzerFailed');
   });
 });
 

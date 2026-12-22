@@ -55,13 +55,24 @@ export const documentFlags = {
   })(),
 };
 
+/** Org-wide reports read running versions by default, because an unreleased draft affects nobody yet. */
+export const activeVersionFlag = Flags.custom<'active' | 'latest'>({
+  default: 'active',
+  options: ['active', 'latest'],
+  summary: 'Org version to read. Unnamed Flows without an active version are left out when reading active versions.',
+})();
+
 export function validateDocumentFlags(argv: ReadonlyArray<string>): void {
   for (const flag of ['source-file', 'source-dir']) {
     validateFlowSourceFlags(argv, ['target-org', 'api-version', 'flow-version'], flag);
   }
 }
 
-export async function commandDocuments(flags: DocumentFlags, progress: FlowProgressReporter): Promise<FlowDocument[]> {
+export async function commandDocuments(
+  flags: DocumentFlags,
+  progress: FlowProgressReporter,
+  options: { skipInactive?: boolean } = {}
+): Promise<FlowDocument[]> {
   const selection = { apiNames: flags['api-name'] ?? [], namespace: flags.namespace };
   if (flags['source-file'] !== undefined || flags['source-dir'] !== undefined) {
     const sources =
@@ -78,7 +89,7 @@ export async function commandDocuments(flags: DocumentFlags, progress: FlowProgr
   const context = createFlowCommandContext(flags);
   return loadOrgDocuments(
     new ToolingFlowDefinitionGateway(context.connection),
-    { ...selection, version: flags['flow-version'], targetOrg: context.targetOrg },
+    { ...selection, ...options, version: flags['flow-version'], targetOrg: context.targetOrg },
     progress
   );
 }

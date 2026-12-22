@@ -69,7 +69,7 @@ export function flowVersionNotActivatable(apiName: string, version: number, stat
   return createFlowError({
     code: 'FlowVersionNotActivatable',
     message: `Flow "${apiName}" version ${version} has status "${status}" and cannot be activated.`,
-    action: 'Choose a Flow version whose status is Draft or Active.',
+    action: 'Fix the errors in Flow Builder and save the version, or choose another version.',
   });
 }
 

@@ -30,15 +30,19 @@ describe('Flow snapshot and drift', (): void => {
     expect(result.selection.apiNames).to.deep.equal(['managed__Root_Flow']);
     expect(loaded.sources[0]?.description.status).to.equal('Active');
     expect(result.flows[0]?.version).to.equal(1);
-    expect((await inspectFlowDrift(loaded, [documentFixture()], 'other@example.com')).different).to.equal(false);
+    expect(
+      (await inspectFlowDrift(loaded, [documentFixture()], { targetOrg: 'other@example.com' })).different
+    ).to.equal(false);
   });
 
   it('reports changed, missing and additional Flows', async (): Promise<void> => {
     await saveFlowSnapshot([documentFixture()], selection, directory);
     const loaded = await readFlowSnapshot(join(directory, 'snapshot.json'));
-    const changed = await inspectFlowDrift(loaded, [documentFixture({ description: 'Changed' })], selection.targetOrg);
+    const changed = await inspectFlowDrift(loaded, [documentFixture({ description: 'Changed' })], {
+      targetOrg: selection.targetOrg,
+    });
     expect(changed.flows[0]?.kind).to.equal('changed');
-    const replaced = await inspectFlowDrift(loaded, [documentFixture({}, null)], selection.targetOrg);
+    const replaced = await inspectFlowDrift(loaded, [documentFixture({}, null)], { targetOrg: selection.targetOrg });
     expect(replaced.flows.map((flow) => flow.kind)).to.have.members(['added', 'missing']);
   });
 

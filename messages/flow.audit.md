@@ -4,7 +4,7 @@ Audit Salesforce Flow version state.
 
 # description
 
-Report Flows with no active version, an active version behind the latest version, or draft or obsolete versions.
+Report Flows with no active version, an active version behind the latest version, or draft or obsolete versions. With --min-api-version, also report Flows on an older API version.
 
 # flags.target-org.summary
 
@@ -29,6 +29,14 @@ Exit with status 1 when the audit reports one or more Flows with findings.
 # flags.max-inactive-versions.summary
 
 Maximum combined Draft and Obsolete version count before inactive versions become a finding.
+
+# flags.min-api-version.summary
+
+Report Flows whose active version, or latest version when none is active, runs on an API version below this one.
+
+# flags.issue.summary
+
+Report only this issue. Repeat the flag to include several.
 
 # flags.older-than.summary
 
@@ -59,6 +67,10 @@ Salesforce API version to use for the Tooling API requests.
 - Report inactive-version accumulation only when more than five versions are at least 90 days old:
 
   <%= config.bin %> <%= command.id %> --max-inactive-versions 5 --older-than 90
+
+- List only the Flows that run on an API version below 60.0:
+
+  <%= config.bin %> <%= command.id %> --min-api-version 60 --issue ApiVersionBelowMinimum
 
 # info.title
 

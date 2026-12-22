@@ -47,7 +47,7 @@ describe('FlowCheckService', (): void => {
     const result = await new FlowCheckService(gateway).check(request({ checks: ['metrics'], recursive: true }));
     expect(result.checks).to.deep.equal(['metrics']);
     expect(result.flows[0]?.metrics?.flows.map((flow) => flow.apiName)).to.deep.equal(['Flow_A', 'Flow_B']);
-    expect(gateway.metadataQueries).to.deep.equal(['301000000000000001', '301000000000100002']);
+    expect(gateway.metadataQueries).to.deep.equal(['301000000010001', '301000001010002']);
     expect(gateway.versionQueries).to.deep.equal(['300000000000001', '300000000000101']);
   });
 
@@ -92,7 +92,7 @@ describe('FlowCheckService lint concurrency', (): void => {
   });
   it('bounds referenced-subflow definition lookups across Flow linting', async (): Promise<void> => {
     const gateway = nestedFlowGateway();
-    gateway.metadata.set('301000000000000001', {
+    gateway.metadata.set('301000000010001', {
       subflows: Array.from({ length: 12 }, (_, index) => ({
         name: `Call_Missing_${index}`,
         flowName: `Missing_Child_${index}`,
@@ -138,7 +138,7 @@ describe('FlowCheckService query selection', (): void => {
 describe('FlowCheckService recursive subflow findings', (): void => {
   it('reports one finding for a missing referenced subflow', async (): Promise<void> => {
     const gateway = nestedFlowGateway();
-    gateway.metadata.set('301000000000000001', subflowMetadata('Missing_Flow'));
+    gateway.metadata.set('301000000010001', subflowMetadata('Missing_Flow'));
     const result = await new FlowCheckService(gateway).check(request({ checks: ['subflows'], recursive: true }));
     expect(result.findings.filter((finding) => finding.code === 'missing-subflow')).to.have.length(1);
     expect(result).to.include({ errors: 1, warnings: 0 });
@@ -146,7 +146,7 @@ describe('FlowCheckService recursive subflow findings', (): void => {
 
   it('reports a malformed referenced subflow without aborting the aggregated check', async (): Promise<void> => {
     const gateway = nestedFlowGateway();
-    gateway.metadata.set('301000000000000001', subflowMetadata('not a valid Flow name'));
+    gateway.metadata.set('301000000010001', subflowMetadata('not a valid Flow name'));
     const result = await new FlowCheckService(gateway).check(request({ checks: ['subflows'], recursive: true }));
     expect(result.findings).to.deep.include({
       apiName: 'Flow_A',

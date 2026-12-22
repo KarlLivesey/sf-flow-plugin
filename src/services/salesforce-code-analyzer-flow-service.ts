@@ -10,8 +10,18 @@ import { join, resolve } from 'node:path';
 
 import { z } from 'zod';
 
-import { flowCodeAnalyzerFailed, flowCodeAnalyzerUnavailable } from '../errors/flow-errors.js';
+import {
+  flowCodeAnalyzerFailed,
+  flowCodeAnalyzerOutdated,
+  flowCodeAnalyzerUnavailable,
+} from '../errors/flow-code-analyzer-errors.js';
 import type { FlowLintFinding, FlowLintLocation } from '../types/flow-lint.js';
+import {
+  CODE_ANALYZER_PLUGIN,
+  installedCodeAnalyzerSchema,
+  isSupportedCodeAnalyzerVersion,
+  type InstalledCodeAnalyzer,
+} from '../utils/code-analyzer-version.js';
 import { createFlowLintFingerprint } from '../utils/flow-lint-fingerprint.js';
 import { resolveSfCliEntry } from './sf-cli-entry.js';
 import {
@@ -20,9 +30,6 @@ import {
   requiredAnalyzerTemporaryDirectory,
   type AnalyzerTemporaryDirectory,
 } from './analyzer-temporary-directory.js';
-
-const CODE_ANALYZER_PLUGIN = '@salesforce/plugin-code-analyzer';
-const INSTALLED_PLUGIN_TYPES = new Set(['core', 'user', 'link']);
 
 const analyzerLocationSchema = z.object({
   file: z.string().min(1),
@@ -51,24 +58,6 @@ const analyzerResultSchema = z.object({
   runDir: z.string().min(1),
   violations: z.array(analyzerViolationSchema),
 });
-
-const installedPluginSchema = z
-  .array(
-    z
-      .object({
-        name: z.string().optional(),
-        alias: z.string().optional(),
-        type: z.string(),
-      })
-      .loose()
-  )
-  .transform((plugins) =>
-    plugins.some(
-      (plugin) =>
-        INSTALLED_PLUGIN_TYPES.has(plugin.type) &&
-        [plugin.name, plugin.alias].some((name) => name === CODE_ANALYZER_PLUGIN || name === 'code-analyzer')
-    )
-  );
 
 export interface CodeAnalyzerProcessRunner {
   run(args: ReadonlyArray<string>, cwd: string): Promise<{ stdout: string }>;
@@ -235,10 +224,11 @@ export class SalesforceCodeAnalyzerFlowService {
     private readonly temporaryDirectory: AnalyzerTemporaryDirectory = defaultAnalyzerTemporaryDirectory
   ) {}
 
-  public async isInstalled(): Promise<boolean> {
+  /** Return the installed plugin, or null when only a just-in-time placeholder or nothing is present. */
+  public async findInstalled(): Promise<InstalledCodeAnalyzer | null> {
     try {
       const result = await this.runner.run(['plugins', '--json'], this.cwd);
-      return installedPluginSchema.parse(JSON.parse(result.stdout) as unknown);
+      return installedCodeAnalyzerSchema.parse(JSON.parse(result.stdout) as unknown);
     } catch {
       throw flowCodeAnalyzerFailed('Salesforce CLI could not inspect the installed plugin list.');
     }
@@ -278,18 +268,28 @@ export interface CodeAnalyzerInstallConsent {
   confirm(): Promise<boolean>;
 }
 
+function assertSupported(installed: InstalledCodeAnalyzer | null): void {
+  if (installed === null) {
+    throw flowCodeAnalyzerUnavailable();
+  }
+  if (!isSupportedCodeAnalyzerVersion(installed.version)) {
+    throw flowCodeAnalyzerOutdated(installed.version);
+  }
+}
+
+/** Require a Code Analyzer release that scans every Flow, offering to install the plugin when it is missing. */
 export async function ensureSalesforceCodeAnalyzer(
   service: SalesforceCodeAnalyzerFlowService,
   consent: CodeAnalyzerInstallConsent
 ): Promise<void> {
-  if (await service.isInstalled()) {
+  const existing = await service.findInstalled();
+  if (existing !== null) {
+    assertSupported(existing);
     return;
   }
   if (consent.noPrompt || !consent.canPrompt || !(await consent.confirm())) {
     throw flowCodeAnalyzerUnavailable();
   }
   await service.install();
-  if (!(await service.isInstalled())) {
-    throw flowCodeAnalyzerUnavailable();
-  }
+  assertSupported(await service.findInstalled());
 }

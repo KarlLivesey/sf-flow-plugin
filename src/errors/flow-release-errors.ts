@@ -85,3 +85,47 @@ export function flowBundleFailed(message: string, cause?: unknown): SfError {
     ...(cause === undefined ? {} : { cause }),
   });
 }
+
+export function flowCoverageFailed(message: string, cause?: unknown): SfError {
+  return createFlowError({
+    code: 'FlowCoverageFailed',
+    message,
+    action: 'Confirm that your user can read Tooling API test coverage, then run the command again.',
+    ...(cause === undefined ? {} : { cause }),
+  });
+}
+
+export function flowRollbackFailed(message: string, cause?: unknown): SfError {
+  return createFlowError({
+    code: 'FlowRollbackFailed',
+    message,
+    action: 'Compare the snapshot with "sf flow versions", then choose the version to activate.',
+    ...(cause === undefined ? {} : { cause }),
+  });
+}
+
+export function flowInterviewsFailed(message: string, cause?: unknown): SfError {
+  return createFlowError({
+    code: 'FlowInterviewsFailed',
+    message,
+    action: 'Confirm that your user can read Flow versions and Flow interviews, then run the command again.',
+    ...(cause === undefined ? {} : { cause }),
+  });
+}
+
+export function flowDeleteInterviewsFailed(message: string, cause?: unknown): SfError {
+  return createFlowError({
+    code: 'FlowDeleteInterviewsFailed',
+    message,
+    action: 'List the interviews with "sf flow interviews", then review the selection.',
+    ...(cause === undefined ? {} : { cause }),
+  });
+}
+
+export function flowInterviewPermissionDenied(): SfError {
+  return createFlowError({
+    code: 'FlowMutationPermissionDenied',
+    message: 'The authenticated user cannot delete Flow interviews.',
+    action: 'Grant the user the "Manage Flow" permission, then try again.',
+  });
+}

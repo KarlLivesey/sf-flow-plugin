@@ -9,9 +9,10 @@ import type { Org } from '@salesforce/core';
 import { Flags, SfCommand } from '@salesforce/sf-plugins-core';
 
 import { FlowAuditService } from '../../services/flow-audit-service.js';
+import { ToolingFlowApiVersionGateway } from '../../services/tooling-flow-api-version-gateway.js';
 import { ToolingFlowDefinitionGateway } from '../../services/tooling-flow-definition-gateway.js';
 import type { DurationFlag } from '../../types/flags.js';
-import type { FlowAuditRequest, FlowAuditResult } from '../../types/flow.js';
+import type { FlowAuditIssueCode, FlowAuditRequest, FlowAuditResult } from '../../types/flow.js';
 import { createFlowCommandContext } from '../../utils/flow-command.js';
 import { validateFlowApiName, validateNamespace } from '../../utils/flow-name-validation.js';
 import { withFlowProgress } from '../../utils/flow-progress.js';
@@ -20,6 +21,14 @@ import { qualifiedFlowName } from '../../utils/flow-state.js';
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('sf-flow-plugin', 'flow.audit');
 
+const ISSUES: FlowAuditIssueCode[] = [
+  'ActiveVersionBehindLatest',
+  'ApiVersionBelowMinimum',
+  'DraftVersionsPresent',
+  'NoActiveVersion',
+  'ObsoleteVersionsPresent',
+];
+
 export interface AuditFlagValues {
   'target-org': Org | undefined;
   'api-name': string[] | undefined;
@@ -27,6 +36,8 @@ export interface AuditFlagValues {
   namespace: string | undefined;
   'fail-on-findings': boolean;
   'max-inactive-versions': number;
+  'min-api-version': number | undefined;
+  issue: FlowAuditIssueCode[] | undefined;
   'older-than': { days: number } | undefined;
   'api-version': string | undefined;
 }
@@ -40,6 +51,8 @@ function createRequest(flags: AuditFlagValues, targetOrg: string): FlowAuditRequ
     types: flags.type ?? [],
     ...(flags.namespace === undefined ? {} : { namespace: flags.namespace }),
     maxInactiveVersions: flags['max-inactive-versions'],
+    ...(flags['min-api-version'] === undefined ? {} : { minApiVersion: flags['min-api-version'] }),
+    ...(flags.issue === undefined ? {} : { issues: flags.issue }),
     ...(flags['older-than'] === undefined ? {} : { olderThanDays: flags['older-than'].days }),
   };
 }
@@ -76,6 +89,14 @@ export default class FlowAudit extends SfCommand<FlowAuditResult> {
       min: 0,
       summary: messages.getMessage('flags.max-inactive-versions.summary'),
     }),
+    'min-api-version': Flags.integer({
+      summary: messages.getMessage('flags.min-api-version.summary'),
+    }),
+    issue: Flags.custom<FlowAuditIssueCode>({
+      multiple: true,
+      options: ISSUES,
+      summary: messages.getMessage('flags.issue.summary'),
+    })(),
     'older-than': Flags.duration({
       unit: 'days',
       summary: messages.getMessage('flags.older-than.summary'),
@@ -91,7 +112,11 @@ export default class FlowAudit extends SfCommand<FlowAuditResult> {
       validateNamespace(flags.namespace);
     }
     const context = createFlowCommandContext(flags);
-    const service = new FlowAuditService(new ToolingFlowDefinitionGateway(context.connection));
+    const service = new FlowAuditService(
+      new ToolingFlowDefinitionGateway(context.connection),
+      undefined,
+      new ToolingFlowApiVersionGateway(context.connection)
+    );
     const result = await withFlowProgress(this.spinner, 'audit', async (progress) =>
       service.audit(createRequest(flags, context.targetOrg), progress)
     );
@@ -116,6 +141,7 @@ export default class FlowAudit extends SfCommand<FlowAuditResult> {
         latestVersion: flow.latestVersion ?? '-',
         draftVersions: flow.draftVersions,
         obsoleteVersions: flow.obsoleteVersions,
+        apiVersion: flow.apiVersion?.toFixed(1) ?? '-',
         issues: flow.issues.join(', '),
       })),
       columns: [
@@ -124,6 +150,7 @@ export default class FlowAudit extends SfCommand<FlowAuditResult> {
         { key: 'latestVersion', name: 'Latest' },
         { key: 'draftVersions', name: 'Draft' },
         { key: 'obsoleteVersions', name: 'Obsolete' },
+        ...(result.minApiVersion === null ? [] : [{ key: 'apiVersion' as const, name: 'API version' }]),
         { key: 'issues', name: 'Issues' },
       ],
     });

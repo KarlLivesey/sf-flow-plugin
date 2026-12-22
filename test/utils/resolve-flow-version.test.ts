@@ -55,9 +55,16 @@ describe('resolveFlowVersion', (): void => {
       .to.throw()
       .with.property('name', 'FlowActivationFailed');
   });
+});
 
-  it('rejects an ineligible status', (): void => {
-    expect(() => resolveFlowVersion('Order_Processing', 1, [version(1, 'Obsolete')]))
+describe('resolveFlowVersion statuses', (): void => {
+  it('selects an explicit version that a newer one replaced', (): void => {
+    const versions = [version(1, 'Obsolete'), version(2, 'Active'), version(3)];
+    expect(resolveFlowVersion('Order_Processing', 1, versions).versionNumber).to.equal(1);
+  });
+
+  it('rejects a version saved with errors', (): void => {
+    expect(() => resolveFlowVersion('Order_Processing', 1, [version(1, 'InvalidDraft')]))
       .to.throw()
       .with.property('name', 'FlowVersionNotActivatable');
   });

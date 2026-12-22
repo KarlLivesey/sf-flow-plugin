@@ -9,12 +9,13 @@ import type { Org } from '@salesforce/core';
 import { Flags, SfCommand } from '@salesforce/sf-plugins-core';
 import type { FlowSnapshotResult } from '../../types/flow-snapshot.js';
 import type { FlowComparisonVersionSelector } from '../../types/flow-analysis.js';
-import { loadOrgDocuments } from '../../services/flow-document-service.js';
+import { flowInputInvalid } from '../../errors/flow-errors.js';
+import { loadVersionDocuments, selectOrgVersions } from '../../services/flow-document-service.js';
 import { saveFlowSnapshot } from '../../services/flow-snapshot-service.js';
 import { ToolingFlowDefinitionGateway } from '../../services/tooling-flow-definition-gateway.js';
 import { createFlowCommandContext } from '../../utils/flow-command.js';
 import { documentFlags } from '../../utils/flow-document-command.js';
-import { withFlowProgress } from '../../utils/flow-progress.js';
+import { withFlowProgress, type FlowProgressReporter } from '../../utils/flow-progress.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('sf-flow-plugin', 'flow.snapshot');
@@ -26,6 +27,27 @@ export interface SnapshotFlagValues {
   'target-org': Org | undefined;
   'api-version': string | undefined;
   'output-dir': string;
+  'skip-inactive'?: boolean;
+}
+
+async function capture(flags: SnapshotFlagValues, progress: FlowProgressReporter): Promise<FlowSnapshotResult> {
+  const skipInactive = flags['skip-inactive'] === true;
+  if (skipInactive && flags['flow-version'] !== 'active') {
+    throw flowInputInvalid(messages.getMessage('errors.skip-inactive'));
+  }
+  const { targetOrg, connection } = createFlowCommandContext(flags);
+  const selection = {
+    apiNames: flags['api-name'] ?? [],
+    namespace: flags.namespace,
+    version: flags['flow-version'],
+    targetOrg,
+    skipInactive,
+  };
+  const gateway = new ToolingFlowDefinitionGateway(connection);
+  const { versions, inactiveFlows } = await selectOrgVersions(gateway, selection, progress);
+  const documents = await loadVersionDocuments(gateway, { versions, targetOrg }, progress);
+  progress('writing-files', flags['output-dir'] + ' (' + String(documents.length) + ' Flows)');
+  return saveFlowSnapshot(documents, { ...selection, inactiveFlows }, flags['output-dir']);
 }
 
 export default class FlowSnapshot extends SfCommand<FlowSnapshotResult> {
@@ -42,26 +64,15 @@ export default class FlowSnapshot extends SfCommand<FlowSnapshotResult> {
       required: true,
       summary: messages.getMessage('flags.output-dir.summary'),
     }),
+    'skip-inactive': Flags.boolean({
+      exclusive: ['api-name'],
+      summary: messages.getMessage('flags.skip-inactive.summary'),
+    }),
   };
 
   public async run(): Promise<FlowSnapshotResult> {
     const flags = await this.parseFlags();
-    const context = createFlowCommandContext(flags);
-    const selection = {
-      apiNames: flags['api-name'] ?? [],
-      namespace: flags.namespace,
-      version: flags['flow-version'],
-      targetOrg: context.targetOrg,
-    };
-    const result = await withFlowProgress(this.spinner, 'snapshot', async (progress) => {
-      const documents = await loadOrgDocuments(
-        new ToolingFlowDefinitionGateway(context.connection),
-        selection,
-        progress
-      );
-      progress('writing-files', flags['output-dir'] + ' (' + String(documents.length) + ' Flows)');
-      return saveFlowSnapshot(documents, selection, flags['output-dir']);
-    });
+    const result = await withFlowProgress(this.spinner, 'snapshot', async (progress) => capture(flags, progress));
     this.table({
       title: 'Snapshot: ' + flags['output-dir'],
       data: result.flows.map((flow) => ({ ...flow })),
@@ -71,6 +82,9 @@ export default class FlowSnapshot extends SfCommand<FlowSnapshotResult> {
         { key: 'status', name: 'Status' },
       ],
     });
+    if (result.inactiveFlows !== undefined && result.inactiveFlows.length > 0) {
+      this.log(messages.getMessage('info.inactive', [result.inactiveFlows.length]));
+    }
     return result;
   }
 

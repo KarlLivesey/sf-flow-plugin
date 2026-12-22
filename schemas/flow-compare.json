@@ -8,6 +8,12 @@
         "interfaceOnly": {
           "type": "boolean"
         },
+        "ignoreEndElements": {
+          "type": "boolean"
+        },
+        "runModeChange": {
+          "$ref": "#/definitions/FlowRunModeChange"
+        },
         "apiName": {
           "type": "string"
         },
@@ -141,6 +147,36 @@
         "crossOrg"
       ],
       "additionalProperties": false
+    },
+    "FlowRunModeChange": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/FlowRunModeState"
+        },
+        "to": {
+          "$ref": "#/definitions/FlowRunModeState"
+        }
+      },
+      "required": ["from", "to"],
+      "additionalProperties": false
+    },
+    "FlowRunModeState": {
+      "type": "object",
+      "properties": {
+        "runInMode": {
+          "type": "string"
+        },
+        "context": {
+          "$ref": "#/definitions/FlowRunContext"
+        }
+      },
+      "required": ["runInMode", "context"],
+      "additionalProperties": false
+    },
+    "FlowRunContext": {
+      "type": "string",
+      "enum": ["system-without-sharing", "system-with-sharing", "user", "launch-dependent", "unknown"]
     },
     "FlowComparisonVersionSelector": {
       "anyOf": [

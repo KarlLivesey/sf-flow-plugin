@@ -9,6 +9,7 @@ import { basename, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 
 import { flowSourceInvalid } from '../errors/flow-errors.js';
+import { calledFlowName } from '../utils/flow-callers.js';
 import { flowGitEnvironment } from '../utils/flow-git-environment.js';
 import type { FlowSource } from '../types/flow-source.js';
 import { qualifiedFlowName } from '../utils/flow-state.js';
@@ -28,7 +29,7 @@ function addCallers(sources: FlowSource[], selectedNames: Set<string>): void {
     for (const source of sources) {
       const name = qualifiedFlowName(source.apiName, source.namespace);
       const affected = source.description.subflows.some(({ flowName }) =>
-        selectedNames.has(flowName.includes('__') ? flowName : qualifiedFlowName(flowName, source.namespace))
+        selectedNames.has(calledFlowName(flowName, source.namespace))
       );
       if (affected && !selectedNames.has(name)) {
         selectedNames.add(name);

@@ -40,6 +40,7 @@ interface ElementNodeOptions {
 
 const DOT_ELEMENT_SHAPES: Partial<Record<string, string>> = {
   Start: 'oval',
+  End: 'oval',
   Decision: 'diamond',
   Subflow: 'component',
   Screen: 'tab',

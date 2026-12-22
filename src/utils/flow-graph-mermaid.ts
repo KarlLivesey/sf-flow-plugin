@@ -60,6 +60,7 @@ interface MermaidFlowBlock {
 
 const MERMAID_NODE_DELIMITERS: Partial<Record<string, readonly [string, string]>> = {
   Start: ['(["', '"])'],
+  End: ['(["', '"])'],
   Decision: ['{"', '"}'],
   Subflow: ['[["', '"]]'],
   Record: ['[("', '")]'],

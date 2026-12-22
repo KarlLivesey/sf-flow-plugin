@@ -31,7 +31,7 @@ const result: FlowCheckResult = {
 
 describe('flow check command', (): void => {
   beforeEach((): void => {
-    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'isInstalled').resolves(true);
+    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'findInstalled').resolves({ version: '5.17.0' });
   });
   it('is CI-safe by default', (): void => {
     expect(FlowCheck.flags['fail-on'].default).to.equal('error');
@@ -82,7 +82,7 @@ describe('flow check command', (): void => {
 
 describe('flow check command qualified output', (): void => {
   beforeEach((): void => {
-    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'isInstalled').resolves(true);
+    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'findInstalled').resolves({ version: '5.17.0' });
   });
   it('qualifies Flow names in the interactive findings table', async (): Promise<void> => {
     const flags = {

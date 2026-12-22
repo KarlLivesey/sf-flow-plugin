@@ -95,8 +95,8 @@ export default class FlowBenchmark extends SfCommand<FlowBenchmarkResult> {
       exists: false,
       summary: messages.getMessage('flags.raw-log-dir.summary'),
     }),
+    // No default: one would count as using the flag, and then --raw-log-dir would always be required.
     'exclude-warmup-logs': Flags.boolean({
-      default: false,
       relationships: [{ type: 'some', flags: ['raw-log-dir'] }],
       summary: messages.getMessage('flags.exclude-warmup-logs.summary'),
     }),

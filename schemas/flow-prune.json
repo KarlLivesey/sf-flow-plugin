@@ -83,6 +83,20 @@
             "$ref": "#/definitions/FlowPruneVersion"
           }
         },
+        "blockedVersions": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/FlowInterviewBlocker"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Planned versions that still have interviews. Null when interviews were not or could not be checked."
+        },
         "changed": {
           "type": "boolean"
         },
@@ -110,6 +124,7 @@
         "plannedDeletions",
         "deletedVersions",
         "skippedVersions",
+        "blockedVersions",
         "changed",
         "dryRun",
         "targetOrg"
@@ -148,6 +163,20 @@
       },
       "required": ["id", "versionNumber", "status", "createdDate", "lastModifiedDate"],
       "additionalProperties": false
+    },
+    "FlowInterviewBlocker": {
+      "type": "object",
+      "properties": {
+        "versionNumber": {
+          "$ref": "#/definitions/FlowVersionNumber"
+        },
+        "interviews": {
+          "type": "number"
+        }
+      },
+      "required": ["versionNumber", "interviews"],
+      "additionalProperties": false,
+      "description": "A Flow version that Salesforce will not delete while its interviews remain."
     }
   }
 }

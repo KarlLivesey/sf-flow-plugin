@@ -20,21 +20,30 @@ const booleanTextSchema = textSchema.transform((value, context) => {
   return z.NEVER;
 });
 const integerTextSchema = textSchema.transform(Number).pipe(z.number().int());
-function isEmptyPlainRecord(value: unknown): boolean {
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return false;
   }
   const prototype = Object.getPrototypeOf(value) as unknown;
-  return (prototype === Object.prototype || prototype === null) && Object.keys(value).length === 0;
+  return prototype === Object.prototype || prototype === null;
+}
+
+/** An empty XML element is parsed as a record that holds nothing, or only its xsi:nil attribute under "$". */
+function isEmptyElement(value: unknown): boolean {
+  if (!isPlainRecord(value)) {
+    return false;
+  }
+  const { $: attributes, ...content } = value;
+  return (
+    Object.keys(content).length === 0 &&
+    (attributes === undefined || (isPlainRecord(attributes) && attributes['xsi:nil'] === 'true'))
+  );
 }
 
 const nullableDiagnosticSchema = z
-  .preprocess((value) => (isEmptyPlainRecord(value) ? null : value), z.string().nullable().optional())
+  .preprocess((value) => (isEmptyElement(value) ? null : value), z.string().nullable().optional())
   .transform((value) => value ?? null);
-const debugLogSchema = z.preprocess(
-  (value) => (isEmptyPlainRecord(value) ? '' : value),
-  z.string().optional().default('')
-);
+const debugLogSchema = z.preprocess((value) => (isEmptyElement(value) ? '' : value), z.string().optional().default(''));
 const executionSchema: z.ZodType<FlowDebugApexResult> = z.object({
   compiled: booleanTextSchema,
   success: booleanTextSchema,

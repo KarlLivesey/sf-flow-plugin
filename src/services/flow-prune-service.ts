@@ -15,9 +15,11 @@ import type {
   FlowPruneVersion,
   FlowVersion,
 } from '../types/flow.js';
+import type { FlowInterviewGateway } from '../types/flow-interview.js';
+import { findInterviewBlockers } from '../utils/flow-interview-blockers.js';
 import { noFlowProgress, type FlowProgressReporter, withFlowProgressStage } from '../utils/flow-progress.js';
 import { assertExpectedActiveVersion, assertExpectedLatestVersion } from '../utils/flow-concurrency.js';
-import { deletePrunedVersions, verifyPrunedVersions } from '../utils/flow-prune-mutation.js';
+import { assertNotBlocked, deletePrunedVersions, verifyPrunedVersions } from '../utils/flow-prune-mutation.js';
 import { qualifiedFlowName, resolveVersionNumber, selectFlowDefinition } from '../utils/flow-state.js';
 
 const PRUNABLE_STATUSES = new Set(['Draft', 'Obsolete', 'InvalidDraft']);
@@ -32,6 +34,8 @@ interface PrunePlan {
   plannedDeletions: FlowPruneVersion[];
   skippedVersions: FlowPruneVersion[];
 }
+
+type PruneOutcome = Pick<FlowPruneResult, 'deletedVersions' | 'blockedVersions'>;
 
 interface PruneCandidates {
   protectedVersions: FlowVersion[];
@@ -172,11 +176,7 @@ function createPlan(
   };
 }
 
-function createResult(
-  request: FlowPruneRequest,
-  plan: PrunePlan,
-  deletedVersions: FlowPruneVersion[]
-): FlowPruneResult {
+function createResult(request: FlowPruneRequest, plan: PrunePlan, outcome: PruneOutcome): FlowPruneResult {
   const ignoredNumbers = new Set(request.ignoreVersions);
   return {
     apiName: plan.definition.apiName,
@@ -193,9 +193,10 @@ function createResult(
     ignoredVersions: plan.ignoredVersions,
     retainedVersions: plan.retainedVersions,
     plannedDeletions: plan.plannedDeletions,
-    deletedVersions,
+    deletedVersions: outcome.deletedVersions,
     skippedVersions: plan.skippedVersions,
-    changed: deletedVersions.length > 0,
+    blockedVersions: outcome.blockedVersions,
+    changed: outcome.deletedVersions.length > 0,
     dryRun: request.dryRun,
     targetOrg: request.targetOrg,
   };
@@ -204,7 +205,8 @@ function createResult(
 export class FlowPruneService {
   public constructor(
     private readonly gateway: FlowDefinitionGateway,
-    private readonly now: () => Date = (): Date => new Date()
+    private readonly now: () => Date = (): Date => new Date(),
+    private readonly interviews?: FlowInterviewGateway
   ) {}
 
   public async prune(
@@ -215,17 +217,16 @@ export class FlowPruneService {
       throw flowPruneFailed('The Flow prune retention options are invalid.');
     }
     const plan = await this.plan(request, progress);
-    const deletedVersions = await this.executePlan(request, plan, progress);
-    return createResult(request, plan, deletedVersions);
+    return createResult(request, plan, await this.executePlan(request, plan, progress));
   }
 
   private async executePlan(
     request: FlowPruneRequest,
     plan: PrunePlan,
     progress: FlowProgressReporter
-  ): Promise<FlowPruneVersion[]> {
+  ): Promise<PruneOutcome> {
     if (plan.plannedDeletions.length === 0) {
-      return [];
+      return { deletedVersions: [], blockedVersions: null };
     }
     const name = qualifiedFlowName(plan.definition.apiName, plan.definition.namespace);
     await withFlowProgressStage(progress, {
@@ -233,9 +234,20 @@ export class FlowPruneService {
       detail: `${name} (delete Flow versions)`,
       operation: async () => this.gateway.assertMutationAllowed('delete-version'),
     });
-    if (request.dryRun) {
-      return [];
+    const blockedVersions = await findInterviewBlockers(this.interviews, plan.plannedDeletions);
+    if (!request.dryRun) {
+      assertNotBlocked(name, blockedVersions);
+      await this.deletePlanned(request, plan, progress);
     }
+    return { deletedVersions: request.dryRun ? [] : plan.plannedDeletions, blockedVersions };
+  }
+
+  private async deletePlanned(
+    request: FlowPruneRequest,
+    plan: PrunePlan,
+    progress: FlowProgressReporter
+  ): Promise<void> {
+    const name = qualifiedFlowName(plan.definition.apiName, plan.definition.namespace);
     await withFlowProgressStage(progress, {
       stage: 'checking-current-state',
       detail: `${name} (checking deletion eligibility)`,
@@ -247,7 +259,6 @@ export class FlowPruneService {
       detail: `${name} (${plan.plannedDeletions.length} deleted versions)`,
       operation: async () => verifyPrunedVersions(this.gateway, plan),
     });
-    return plan.plannedDeletions;
   }
 
   private async assertCurrentVersions(request: FlowPruneRequest, plan: PrunePlan): Promise<void> {

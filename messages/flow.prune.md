@@ -99,3 +99,11 @@ No versions of Flow %s required pruning; %s prunable inactive version(s) were re
 # info.age-protected
 
 Protected %s recent version(s) of Flow %s newer than %s days using the %s date.
+
+# warnings.interviews
+
+Salesforce will not delete these versions while they have interviews: %s. Review them with "sf flow interviews", then let them finish, remove them with "sf flow delete-interviews", or leave the versions out with --ignore.
+
+# warnings.interviews-unknown
+
+Could not check for Flow interviews. Salesforce will not delete a version that still has any.

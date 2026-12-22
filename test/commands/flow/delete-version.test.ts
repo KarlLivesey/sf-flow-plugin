@@ -28,6 +28,7 @@ const result: FlowDeleteVersionResult = {
     active: false,
     latest: false,
   },
+  blockingInterviews: 0,
   changed: false,
   dryRun: true,
   targetOrg: 'admin@example.com',

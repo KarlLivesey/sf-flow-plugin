@@ -1,0 +1,148 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$ref": "#/definitions/FlowCoverageResult",
+  "definitions": {
+    "FlowCoverageResult": {
+      "type": "object",
+      "properties": {
+        "targetOrg": {
+          "type": "string"
+        },
+        "minimumCoverage": {
+          "type": "number"
+        },
+        "flowsMeasured": {
+          "type": "number"
+        },
+        "flowsWithoutTests": {
+          "type": "number"
+        },
+        "flowsBelowMinimum": {
+          "type": "number"
+        },
+        "screenFlowsSkipped": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "flows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FlowCoverageEntry"
+          }
+        }
+      },
+      "required": [
+        "targetOrg",
+        "minimumCoverage",
+        "flowsMeasured",
+        "flowsWithoutTests",
+        "flowsBelowMinimum",
+        "screenFlowsSkipped",
+        "flows"
+      ],
+      "additionalProperties": false
+    },
+    "FlowCoverageEntry": {
+      "type": "object",
+      "properties": {
+        "flow": {
+          "type": "string"
+        },
+        "version": {
+          "type": ["number", "null"]
+        },
+        "processType": {
+          "type": "string"
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FlowCoverageTest"
+          }
+        },
+        "staleTests": {
+          "type": "number"
+        },
+        "elements": {
+          "type": "number"
+        },
+        "coveredElements": {
+          "type": "number"
+        },
+        "coverage": {
+          "type": "number",
+          "description": "Percentage of elements that current tests ran, rounded down to one decimal place."
+        },
+        "belowMinimum": {
+          "type": "boolean"
+        },
+        "uncoveredElements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "uncoveredPaths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FlowConnectorSummary"
+          },
+          "description": "Connectors that leave a tested element, or the start, for an element that no test reaches."
+        }
+      },
+      "required": [
+        "flow",
+        "version",
+        "processType",
+        "tests",
+        "staleTests",
+        "elements",
+        "coveredElements",
+        "coverage",
+        "belowMinimum",
+        "uncoveredElements",
+        "uncoveredPaths"
+      ],
+      "additionalProperties": false
+    },
+    "FlowCoverageTest": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/FlowCoverageTestKind"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": ["kind", "name"],
+      "additionalProperties": false
+    },
+    "FlowCoverageTestKind": {
+      "type": "string",
+      "enum": ["apex", "flow"]
+    },
+    "FlowConnectorSummary": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "label": {
+          "type": ["string", "null"]
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["default", "fault", "normal", "outcome"]
+        }
+      },
+      "required": ["source", "target", "label", "kind"],
+      "additionalProperties": false
+    }
+  }
+}

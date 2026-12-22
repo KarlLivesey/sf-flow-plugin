@@ -93,7 +93,7 @@ describe('ApexSoapExecuteAnonymous', (): void => {
 });
 
 describe('ApexSoapExecuteAnonymous empty response values', (): void => {
-  it('normalises only empty SOAP records used for empty diagnostic elements', async (): Promise<void> => {
+  it('normalises only empty SOAP elements, including those Salesforce marks as nil', async (): Promise<void> => {
     const soapResponse = response({} as unknown as string);
     const resultFields = (
       soapResponse as {
@@ -103,7 +103,7 @@ describe('ApexSoapExecuteAnonymous empty response values', (): void => {
       }
     )['env:Envelope']['env:Body'].executeAnonymousResponse.result;
     Object.assign(resultFields, {
-      compileProblem: {},
+      compileProblem: { $: { 'xsi:nil': 'true' } },
       exceptionMessage: Object.create(null) as object,
       exceptionStackTrace: {},
     });
@@ -123,7 +123,7 @@ describe('ApexSoapExecuteAnonymous empty response values', (): void => {
 
   it('rejects arrays and non-empty records in SOAP diagnostic elements', async (): Promise<void> => {
     const failures = await Promise.all(
-      [[], { value: 'Unexpected token' }].map(async (diagnostic): Promise<unknown> => {
+      [[], { value: 'Unexpected token' }, { $: { type: 'text' } }].map(async (diagnostic): Promise<unknown> => {
         const soapResponse = response();
         (
           soapResponse as {

@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$ref": "#/definitions/FlowImpactResult",
+  "definitions": {
+    "FlowImpactResult": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["field", "apex"]
+        },
+        "flowsScanned": {
+          "type": "number"
+        },
+        "direct": {
+          "type": "number"
+        },
+        "parents": {
+          "type": "number"
+        },
+        "flows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FlowImpactEntry"
+          }
+        }
+      },
+      "required": ["component", "kind", "flowsScanned", "direct", "parents", "flows"],
+      "additionalProperties": false
+    },
+    "FlowImpactEntry": {
+      "type": "object",
+      "properties": {
+        "flow": {
+          "type": "string"
+        },
+        "version": {
+          "type": ["number", "null"]
+        },
+        "status": {
+          "type": "string"
+        },
+        "relation": {
+          "type": "string",
+          "enum": ["direct", "parent"]
+        },
+        "certainty": {
+          "$ref": "#/definitions/FlowImpactCertainty"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Qualified Flow names from this Flow down to the one that holds the reference."
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FlowImpactReference"
+          }
+        }
+      },
+      "required": ["flow", "version", "status", "relation", "certainty", "path", "references"],
+      "additionalProperties": false
+    },
+    "FlowImpactCertainty": {
+      "type": "string",
+      "enum": ["confirmed", "possible"]
+    },
+    "FlowImpactReference": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "element": {
+          "type": ["string", "null"]
+        },
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "certainty": {
+          "$ref": "#/definitions/FlowImpactCertainty"
+        }
+      },
+      "required": ["certainty", "element", "key", "path", "value"],
+      "additionalProperties": false
+    }
+  }
+}

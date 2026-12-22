@@ -9,6 +9,7 @@ import type { Org } from '@salesforce/core';
 import { Flags, SfCommand } from '@salesforce/sf-plugins-core';
 
 import { FlowPruneService } from '../../services/flow-prune-service.js';
+import { RestFlowInterviewGateway } from '../../services/rest-flow-interview-gateway.js';
 import { ToolingFlowDefinitionGateway } from '../../services/tooling-flow-definition-gateway.js';
 import type { DurationFlag } from '../../types/flags.js';
 import type { FlowPruneOrder, FlowPruneRequest, FlowPruneResult, FlowVersionStatusFilter } from '../../types/flow.js';
@@ -48,6 +49,12 @@ function createRequest(flags: PruneFlagValues, context: ReturnType<typeof create
     ...(flags['if-latest-version'] === undefined ? {} : { expectedLatestVersion: flags['if-latest-version'] }),
     dryRun: flags['dry-run'],
   };
+}
+
+function plannedInterviews({ blockedVersions }: FlowPruneResult, versionNumber: number): number | string {
+  return blockedVersions === null
+    ? '?'
+    : blockedVersions.find((version) => version.versionNumber === versionNumber)?.interviews ?? 0;
 }
 
 export default class FlowPrune extends SfCommand<FlowPruneResult> {
@@ -121,7 +128,11 @@ export default class FlowPrune extends SfCommand<FlowPruneResult> {
     const flags = await this.parseFlags();
     validateNamedFlowFlags(flags);
     const context = createFlowCommandContext(flags);
-    const service = new FlowPruneService(new ToolingFlowDefinitionGateway(context.connection));
+    const service = new FlowPruneService(
+      new ToolingFlowDefinitionGateway(context.connection),
+      undefined,
+      new RestFlowInterviewGateway(context.connection)
+    );
     const result = await withFlowProgress(this.spinner, 'prune', async (progress) =>
       service.prune(createRequest(flags, context), progress)
     );
@@ -138,26 +149,48 @@ export default class FlowPrune extends SfCommand<FlowPruneResult> {
     const name = qualifiedFlowName(result.apiName, result.namespace);
     this.table({
       title: messages.getMessage('info.title', [name]),
-      data: result.plannedDeletions.map((version) => ({ ...version })),
+      data: result.plannedDeletions.map((version) => ({
+        ...version,
+        interviews: plannedInterviews(result, version.versionNumber),
+      })),
       columns: [
         { key: 'versionNumber', name: 'Version' },
         { key: 'status', name: 'Status' },
         { key: 'createdDate', name: 'Created' },
         { key: 'lastModifiedDate', name: 'Last Modified' },
+        { key: 'interviews', name: 'Interviews' },
         { key: 'id', name: 'ID' },
       ],
     });
     if (!this.jsonEnabled()) {
       this.writeAgeProtection(result, name);
-      if (!result.dryRun && !result.changed) {
-        this.log(messages.getMessage('info.unchanged', [name, result.keep]));
-        return;
-      }
-      if (result.dryRun) {
-        this.log(messages.getMessage('info.dry-run', [result.plannedDeletions.length, name, result.keep]));
-      } else {
-        this.log(messages.getMessage('info.pruned', [result.plannedDeletions.length, name, result.keep]));
-      }
+      this.writeOutcome(result, name);
+    }
+  }
+
+  private writeOutcome(result: FlowPruneResult, name: string): void {
+    if (!result.dryRun && !result.changed) {
+      this.log(messages.getMessage('info.unchanged', [name, result.keep]));
+      return;
+    }
+    if (result.dryRun) {
+      this.writeBlockedVersions(result);
+      this.log(messages.getMessage('info.dry-run', [result.plannedDeletions.length, name, result.keep]));
+    } else {
+      this.log(messages.getMessage('info.pruned', [result.plannedDeletions.length, name, result.keep]));
+    }
+  }
+
+  private writeBlockedVersions({ blockedVersions, plannedDeletions }: FlowPruneResult): void {
+    if (blockedVersions === null && plannedDeletions.length > 0) {
+      this.warn(messages.getMessage('warnings.interviews-unknown'));
+    }
+    if (blockedVersions !== null && blockedVersions.length > 0) {
+      this.warn(
+        messages.getMessage('warnings.interviews', [
+          blockedVersions.map(({ versionNumber }) => versionNumber).join(', '),
+        ])
+      );
     }
   }
 

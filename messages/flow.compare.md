@@ -112,3 +112,7 @@ Found %s structural change(s) in Flow %s.
 # flags.interface-only.summary
 
 Compare only public input/output variable contracts.
+
+# flags.ignore-end-elements.summary
+
+Ignore End elements, and connectors to them, that Flow Builder adds when it re-saves a Flow for API 68.0.

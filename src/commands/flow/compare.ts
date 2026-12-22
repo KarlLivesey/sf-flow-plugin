@@ -23,13 +23,14 @@ import { createFlowCommandContext } from '../../utils/flow-command.js';
 import { validateFlowApiName, validateNamespace } from '../../utils/flow-name-validation.js';
 import { renderFlowComparison } from '../../utils/flow-comparison-renderer.js';
 import { withFlowProgress } from '../../utils/flow-progress.js';
-import { writeFlowReport } from '../../utils/flow-report-file.js';
+import { writeFlowReportFile } from '../../utils/flow-report-file.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('sf-flow-plugin', 'flow.compare');
 
 export interface CompareFlagValues {
   'interface-only'?: boolean;
+  'ignore-end-elements'?: boolean;
   'api-name': string | undefined;
   'from-file': string | undefined;
   'to-file': string | undefined;
@@ -110,6 +111,7 @@ function createRequest(
     toOrg,
     scopes: flags.only ?? [],
     ...(flags['interface-only'] === true ? { interfaceOnly: true } : {}),
+    ...(flags['ignore-end-elements'] === true ? { ignoreEndElements: true } : {}),
     ignoreOrder: flags['ignore-order'],
     ignorePaths: flags['ignore-path'] ?? [],
   };
@@ -167,14 +169,6 @@ function createComparisonService(contexts: ComparisonContexts): FlowComparisonSe
   return fromGateway === toGateway
     ? new FlowComparisonService(fromGateway)
     : new FlowComparisonService(fromGateway, toGateway);
-}
-
-async function writeComparisonReport(outputFile: string, content: string): Promise<void> {
-  try {
-    await writeFlowReport(outputFile, content);
-  } catch (error: unknown) {
-    throw flowComparisonFailed(`Could not write the Flow comparison to "${outputFile}".`, error);
-  }
 }
 
 export default class FlowCompare extends SfCommand<FlowCompareResult> {
@@ -247,6 +241,9 @@ export default class FlowCompare extends SfCommand<FlowCompareResult> {
       default: false,
       summary: messages.getMessage('flags.ignore-order.summary'),
     }),
+    'ignore-end-elements': Flags.boolean({
+      summary: messages.getMessage('flags.ignore-end-elements.summary'),
+    }),
     'ignore-path': Flags.string({
       multiple: true,
       summary: messages.getMessage('flags.ignore-path.summary'),
@@ -291,7 +288,7 @@ export default class FlowCompare extends SfCommand<FlowCompareResult> {
   private async writeOutput(result: FlowCompareResult, flags: CompareFlagValues): Promise<void> {
     const rendered = renderFlowComparison(result, flags.format);
     if (flags['output-file'] !== undefined) {
-      await writeComparisonReport(flags['output-file'], rendered);
+      await writeFlowReportFile(flags['output-file'], rendered, flowComparisonFailed);
     }
     if (!this.jsonEnabled()) {
       this.log(rendered);

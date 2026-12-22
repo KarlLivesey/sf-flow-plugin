@@ -24,13 +24,15 @@ export interface DriftFlagValues {
   'target-org': Org | undefined;
   'api-version': string | undefined;
   'fail-on-drift': boolean;
+  'ignore-end-elements'?: boolean;
 }
 
 async function drift(
   snapshot: Awaited<ReturnType<typeof readFlowSnapshot>>,
-  context: ReturnType<typeof createFlowCommandContext>,
+  flags: DriftFlagValues,
   progress: FlowProgressReporter
 ): Promise<FlowDriftResult> {
+  const context = createFlowCommandContext(flags);
   const selection = snapshot.manifest.selection;
   const documents = await loadOrgDocuments(
     new ToolingFlowDefinitionGateway(context.connection),
@@ -39,12 +41,16 @@ async function drift(
       namespace: selection.namespace ?? undefined,
       allowMissing: true,
       exactNames: true,
+      skipInactive: selection.skipInactive === true,
       version: snapshot.manifest.versionSelector,
       targetOrg: context.targetOrg,
     },
     progress
   );
-  return inspectFlowDrift(snapshot, documents, context.targetOrg);
+  return inspectFlowDrift(snapshot, documents, {
+    targetOrg: context.targetOrg,
+    ignoreEndElements: flags['ignore-end-elements'] === true,
+  });
 }
 
 export default class FlowDrift extends SfCommand<FlowDriftResult> {
@@ -59,14 +65,15 @@ export default class FlowDrift extends SfCommand<FlowDriftResult> {
       default: false,
       summary: messages.getMessage('flags.fail-on-drift.summary'),
     }),
+    'ignore-end-elements': Flags.boolean({
+      summary: messages.getMessage('flags.ignore-end-elements.summary'),
+    }),
   };
 
   public async run(): Promise<FlowDriftResult> {
     const flags = await this.parseFlags();
     const snapshot = await readFlowSnapshot(flags.snapshot);
-    const result = await withFlowProgress(this.spinner, 'drift', async (progress) =>
-      drift(snapshot, createFlowCommandContext(flags), progress)
-    );
+    const result = await withFlowProgress(this.spinner, 'drift', async (progress) => drift(snapshot, flags, progress));
     this.table({
       data: result.flows,
       columns: [

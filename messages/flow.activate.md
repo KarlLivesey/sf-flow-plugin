@@ -16,7 +16,7 @@ Username or alias of the target Salesforce org. Uses the configured default `tar
 
 # flags.flow-version.summary
 
-Flow version to activate: a positive whole number or `latest`.
+Flow version to activate: any version number, including an inactive one, or `latest`.
 
 # flags.if-active-version.summary
 

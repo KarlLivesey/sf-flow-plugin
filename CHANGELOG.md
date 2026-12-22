@@ -2,6 +2,35 @@
 
 All notable user-visible changes to this project will be documented in this file.
 
+## 1.8.0 - 2026-12-22
+
+### Added
+
+- Orgs authorised with DPoP-bound access tokens, including the Apex SOAP requests used by rollback debugging and benchmarks.
+- API 68.0 End elements in Flow descriptions, graphs, explanations, searches and element-scoped comparisons. Structural metrics exclude them.
+- `sf flow run-mode` lists Flows that run in system context. `sf flow compare` reports run-mode changes.
+- `sf flow coverage` shows active Flows and paths that no Apex or Flow test ran, with a `--min-coverage` threshold.
+- `sf flow rollback` reactivates the versions that a snapshot recorded as active. `--deactivate-new` also turns off Flows activated since.
+- `sf flow impact` lists every Flow affected by a field or Apex class, including parent Flows.
+- `sf flow trigger-order` shows the order in which record-triggered Flows run on an object, and where that order is undecided.
+- `sf flow snapshot --skip-inactive` captures every active Flow in an org that also has inactive ones.
+- `sf flow interviews` shows which Flow versions still have paused or failed interviews.
+- `sf flow delete-interviews` deletes them, as a dry run by default. It skips the active version and running interviews unless you name them.
+- `sf flow audit --min-api-version` reports Flows on an older API version, and `--issue` limits the audit to chosen findings.
+- `--ignore-end-elements` for `sf flow compare` and `sf flow drift` hides changes caused only by re-saving a Flow for API 68.0.
+
+### Changed
+
+- Updated to `@salesforce/core` 9, `@salesforce/sf-plugins-core` 13 and `@oclif/core` 5.
+- `sf flow lint` and `sf flow check` require Salesforce Code Analyzer 5.17.0 or later when linting. Earlier versions can skip Flows with End elements and still pass.
+- `sf flow prune` and `sf flow delete-version` report interviews that would stop Salesforce deleting a version, and refuse to start while they remain.
+- `sf flow activate --flow-version` accepts any version except one saved with errors, including inactive versions that a newer one replaced.
+
+### Fixed
+
+- `sf flow debug`, `sf flow run --rollback` and `sf flow benchmark` failed on every run, because Salesforce's reply and debug log use forms that the plugin did not recognise.
+- `sf flow benchmark` no longer requires `--raw-log-dir` when `--exclude-warmup-logs` is not used.
+
 ## 1.7.1 - 2026-12-21
 
 ### Changed

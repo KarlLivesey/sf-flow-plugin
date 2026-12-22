@@ -196,8 +196,8 @@ describe('FlowDebugService log integrity', (): void => {
     it(`rejects a successful transaction without its ${expected.marker} marker`, async (): Promise<void> => {
       const gateways = flowDebugGateways();
       gateways.debug.transport.rawLog = debugLog().replace(
-        `|${testCorrelationId}|${expected.marker}`,
-        `|wrong|${expected.marker}`
+        `&#124;${testCorrelationId}&#124;${expected.marker}`,
+        `&#124;wrong&#124;${expected.marker}`
       );
       await expectErrorName(new FlowDebugService(gateways).debug(flowDebugRequest()), expected.error);
     });
@@ -205,7 +205,7 @@ describe('FlowDebugService log integrity', (): void => {
 
   it('wraps an incomplete output marker in a stable debug error', async (): Promise<void> => {
     const gateways = flowDebugGateways();
-    gateways.debug.transport.rawLog = debugLog().replace('|OUTPUT|0|', '|OUTPUT|1|');
+    gateways.debug.transport.rawLog = debugLog().replace('&#124;OUTPUT&#124;0&#124;', '&#124;OUTPUT&#124;1&#124;');
     const error = await new FlowDebugService(gateways).debug(flowDebugRequest()).catch((caught: unknown) => caught);
     expect(error).to.have.property('name', 'FlowDebugFailed');
     expect(error).to.have.property(
@@ -244,7 +244,7 @@ describe('FlowDebugService parsed-log failure preservation', (): void => {
   it('passes the only raw SOAP log to the requested failure writer before rethrowing validation failure', async (): Promise<void> => {
     const gateways = flowDebugGateways();
     gateways.debug.transport.log.id = null;
-    gateways.debug.transport.rawLog = debugLog().replace('|OUTPUT|0|', '|OUTPUT|1|');
+    gateways.debug.transport.rawLog = debugLog().replace('&#124;OUTPUT&#124;0&#124;', '&#124;OUTPUT&#124;1&#124;');
     const written: string[] = [];
     const error = await new FlowDebugService(gateways)
       .debug(
@@ -263,7 +263,7 @@ describe('FlowDebugService parsed-log failure preservation', (): void => {
 
   it('preserves validation and raw-log persistence failures without exposing the raw log in the message', async (): Promise<void> => {
     const gateways = flowDebugGateways();
-    const sensitiveRawLog = debugLog().replace(`|${testCorrelationId}|ROLLBACK`, '|wrong|ROLLBACK');
+    const sensitiveRawLog = debugLog().replace(`&#124;${testCorrelationId}&#124;ROLLBACK`, '&#124;wrong&#124;ROLLBACK');
     gateways.debug.transport.rawLog = sensitiveRawLog;
     const persistenceFailure = new Error('disk unavailable');
     const error = await new FlowDebugService(gateways)

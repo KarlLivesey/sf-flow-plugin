@@ -5,6 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import type { FlowComparisonChange, FlowComparisonScope, JsonObject, JsonValue } from '../types/flow-analysis.js';
+import { withoutEndMetadata } from './flow-end-elements.js';
 import { flowInterface } from './flow-interface.js';
 
 interface DiffContext {
@@ -15,6 +16,7 @@ interface DiffContext {
 
 export interface FlowMetadataDiffOptions {
   interfaceOnly?: boolean;
+  ignoreEndElements?: boolean;
   scopes?: ReadonlyArray<FlowComparisonScope>;
   ignoreOrder?: boolean;
   includeStatus?: boolean;
@@ -27,6 +29,7 @@ const ELEMENT_COLLECTIONS = new Set([
   'collectionProcessors',
   'customErrors',
   'decisions',
+  'ends',
   'loops',
   'orchestratedStages',
   'recordCreates',
@@ -169,12 +172,15 @@ function diffValues(before: JsonValue | undefined, after: JsonValue | undefined,
   }
 }
 
-function normaliseMetadata(metadata: JsonObject, includeStatus: boolean): JsonObject {
-  const normalised = { ...metadata };
-  if (!includeStatus) {
-    delete normalised.status;
+function comparableMetadata(metadata: JsonObject, options: FlowMetadataDiffOptions): JsonObject {
+  if (options.interfaceOnly === true) {
+    return flowInterface(metadata);
   }
-  return normalised;
+  const comparable = options.ignoreEndElements === true ? withoutEndMetadata(metadata) : { ...metadata };
+  if (options.includeStatus !== true) {
+    delete comparable.status;
+  }
+  return comparable;
 }
 
 function topLevelKey(path: string): string | null {
@@ -201,16 +207,11 @@ export function compareFlowMetadata(
   options: FlowMetadataDiffOptions = {}
 ): FlowComparisonChange[] {
   const changes: FlowComparisonChange[] = [];
-  const includeStatus = options.includeStatus ?? false;
-  diffObjects(
-    options.interfaceOnly === true ? flowInterface(before) : normaliseMetadata(before, includeStatus),
-    options.interfaceOnly === true ? flowInterface(after) : normaliseMetadata(after, includeStatus),
-    {
-      path: '$',
-      changes,
-      ignoreOrder: options.ignoreOrder ?? false,
-    }
-  );
+  diffObjects(comparableMetadata(before, options), comparableMetadata(after, options), {
+    path: '$',
+    changes,
+    ignoreOrder: options.ignoreOrder ?? false,
+  });
   const scopes = new Set(options.scopes ?? []);
   return scopes.size === 0 ? changes : changes.filter((change) => scopes.has(changeScope(change)));
 }

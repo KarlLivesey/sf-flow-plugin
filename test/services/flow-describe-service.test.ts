@@ -97,7 +97,7 @@ describe('FlowDescribeService', (): void => {
 
   it('reports a malformed referenced subflow name without aborting traversal', async (): Promise<void> => {
     const gateway = nestedFlowGateway();
-    gateway.metadata.set('301000000000000001', subflowMetadata('not a valid Flow name'));
+    gateway.metadata.set('301000000010001', subflowMetadata('not a valid Flow name'));
     const result = await new FlowDescribeService(gateway).describe(inspectionRequest());
     expect(result.flows.map((flow) => flow.qualifiedName)).to.deep.equal(['Flow_A']);
     expect(result.warnings).to.deep.equal([

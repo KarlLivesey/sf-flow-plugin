@@ -21,6 +21,13 @@ export type FlowProgressAction =
   | 'benchmark'
   | 'bundle'
   | 'compare'
+  | 'coverage'
+  | 'impact'
+  | 'interviews'
+  | 'delete-interviews'
+  | 'rollback'
+  | 'run-mode'
+  | 'trigger-order'
   | 'check'
   | 'deactivate'
   | 'delete-version'
@@ -49,6 +56,10 @@ export type FlowProgressStage =
   | 'verifying-change'
   | 'writing-files'
   | 'loading-dependencies'
+  | 'loading-coverage'
+  | 'loading-interviews'
+  | 'deleting-interviews'
+  | 'checking-snapshot'
   | 'loading-data-cloud-metrics'
   | 'analysing-results'
   | 'comparing-metadata'
@@ -73,6 +84,13 @@ const actionMessages: Record<FlowProgressAction, string> = {
   benchmark: messages.getMessage('actions.benchmark'),
   bundle: messages.getMessage('actions.bundle'),
   compare: messages.getMessage('actions.compare'),
+  coverage: messages.getMessage('actions.coverage'),
+  impact: messages.getMessage('actions.impact'),
+  interviews: messages.getMessage('actions.interviews'),
+  'delete-interviews': messages.getMessage('actions.delete-interviews'),
+  rollback: messages.getMessage('actions.rollback'),
+  'run-mode': messages.getMessage('actions.run-mode'),
+  'trigger-order': messages.getMessage('actions.trigger-order'),
   check: messages.getMessage('actions.check'),
   deactivate: messages.getMessage('actions.deactivate'),
   'delete-version': messages.getMessage('actions.delete-version'),
@@ -96,6 +114,10 @@ const stageMessages: Record<FlowProgressStage, string> = {
   'comparing-metadata': messages.getMessage('stages.comparing-metadata'),
   'deleting-versions': messages.getMessage('stages.deleting-versions'),
   'loading-dependencies': messages.getMessage('stages.loading-dependencies'),
+  'loading-coverage': messages.getMessage('stages.loading-coverage'),
+  'loading-interviews': messages.getMessage('stages.loading-interviews'),
+  'deleting-interviews': messages.getMessage('stages.deleting-interviews'),
+  'checking-snapshot': messages.getMessage('stages.checking-snapshot'),
   'loading-data-cloud-metrics': messages.getMessage('stages.loading-data-cloud-metrics'),
   'loading-flows': messages.getMessage('stages.loading-flows'),
   'loading-metadata': messages.getMessage('stages.loading-metadata'),

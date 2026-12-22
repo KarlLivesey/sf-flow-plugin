@@ -15,6 +15,8 @@ import { validateFlowApiName, validateNamespace } from '../utils/flow-name-valid
 import { noFlowProgress, type FlowProgressReporter } from '../utils/flow-progress.js';
 
 export interface DocumentSelection {
+  /** Leave out unnamed Flows without an active version instead of failing. */
+  skipInactive?: boolean;
   allowMissing?: boolean;
   exactNames?: boolean;
   apiNames: string[];
@@ -92,17 +94,51 @@ function selectedVersion(
   return version;
 }
 
-/** Bulk inventory reads, bounded metadata downloads, and no silent omission of selected versions. */
-export async function loadOrgDocuments(
-  gateway: FlowDefinitionGateway & FlowMetadataGateway,
+export interface SelectedFlowVersion {
+  definition: FlowDefinition;
+  version: FlowVersion;
+}
+
+function omitsInactive(definition: FlowDefinition, request: DocumentSelection): boolean {
+  return (
+    request.skipInactive === true &&
+    request.version === 'active' &&
+    request.apiNames.length === 0 &&
+    definition.activeVersionId === null
+  );
+}
+
+export interface SelectedOrgVersions {
+  versions: SelectedFlowVersion[];
+  /** Qualified names of the Flows that skipInactive left out. */
+  inactiveFlows: string[];
+}
+
+/** Bulk inventory reads that fail when a selected Flow lacks the requested version. */
+export async function selectOrgVersions(
+  gateway: FlowDefinitionGateway,
   request: DocumentSelection,
   progress: FlowProgressReporter = noFlowProgress
-): Promise<FlowDocument[]> {
+): Promise<SelectedOrgVersions> {
   progress('loading-flows', 'Flow definitions for metadata inspection');
   const definitions = selectDocuments(await gateway.findAllDefinitions(), request);
   const versions = await gateway.findAllVersions();
-  return boundedMap(definitions, 4, async (definition) => {
-    const version = selectedVersion(definition, versions, request.version);
+  return {
+    versions: definitions
+      .filter((definition) => !omitsInactive(definition, request))
+      .map((definition) => ({ definition, version: selectedVersion(definition, versions, request.version) })),
+    inactiveFlows: definitions
+      .filter((definition) => omitsInactive(definition, request))
+      .map((definition) => qualifiedFlowName(definition.apiName, definition.namespace)),
+  };
+}
+
+export async function loadVersionDocuments(
+  gateway: FlowMetadataGateway,
+  selected: { versions: ReadonlyArray<SelectedFlowVersion>; targetOrg: string },
+  progress: FlowProgressReporter = noFlowProgress
+): Promise<FlowDocument[]> {
+  return boundedMap(selected.versions, 4, async ({ definition, version }) => {
     progress(
       'loading-metadata',
       qualifiedFlowName(definition.apiName, definition.namespace) + ' v' + String(version.versionNumber)
@@ -112,7 +148,17 @@ export async function loadOrgDocuments(
       metadata,
       description: analyseFlowMetadata({ definition, version, metadata, depth: 0 }),
       sourceFile: null,
-      targetOrg: request.targetOrg,
+      targetOrg: selected.targetOrg,
     };
   });
+}
+
+/** Bulk inventory reads, bounded metadata downloads, and no silent omission of selected versions. */
+export async function loadOrgDocuments(
+  gateway: FlowDefinitionGateway & FlowMetadataGateway,
+  request: DocumentSelection,
+  progress: FlowProgressReporter = noFlowProgress
+): Promise<FlowDocument[]> {
+  const { versions } = await selectOrgVersions(gateway, request, progress);
+  return loadVersionDocuments(gateway, { versions, targetOrg: request.targetOrg }, progress);
 }

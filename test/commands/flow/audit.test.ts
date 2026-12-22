@@ -17,6 +17,7 @@ const result: FlowAuditResult = {
   definitionsScanned: 0,
   flowsWithIssues: 0,
   maxInactiveVersions: 0,
+  minApiVersion: null,
   olderThanDays: null,
   types: [],
   namespace: null,
@@ -39,6 +40,8 @@ describe('flow audit command execution', (): void => {
       namespace: 'example',
       'fail-on-findings': false,
       'max-inactive-versions': 3,
+      'min-api-version': 60,
+      issue: ['ApiVersionBelowMinimum' as const],
       'older-than': { days: 30 },
       'api-version': undefined,
     };
@@ -52,12 +55,16 @@ describe('flow audit command execution', (): void => {
       types: ['AutoLaunchedFlow'],
       namespace: 'example',
       maxInactiveVersions: 3,
+      minApiVersion: 60,
+      issues: ['ApiVersionBelowMinimum'],
       olderThanDays: 30,
     });
     expect(audit.firstCall.args[1]).to.be.a('function');
     expect(actual).to.equal(result);
   });
+});
 
+describe('flow audit exit status', (): void => {
   it('sets a failing process status when requested and findings are present', async (): Promise<void> => {
     const flags = {
       'target-org': createCommandOrg(),
@@ -66,6 +73,8 @@ describe('flow audit command execution', (): void => {
       namespace: undefined,
       'fail-on-findings': true,
       'max-inactive-versions': 0,
+      'min-api-version': undefined,
+      issue: undefined,
       'older-than': undefined,
       'api-version': undefined,
     };
