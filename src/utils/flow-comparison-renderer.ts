@@ -35,6 +35,14 @@ function sideReference(result: FlowCompareResult, side: 'from' | 'to'): string {
   return sourceFile ?? String(version);
 }
 
+function runModeNote(result: FlowCompareResult): string[] {
+  if (result.runModeChange === undefined) {
+    return [];
+  }
+  const { from, to } = result.runModeChange;
+  return [`Run mode: ${from.runInMode} (${from.context}) → ${to.runInMode} (${to.context})`];
+}
+
 function renderSummary(result: FlowCompareResult): string {
   const flowName = qualifiedFlowName(result.apiName, result.namespace);
   return [
@@ -42,6 +50,7 @@ function renderSummary(result: FlowCompareResult): string {
     `From: ${sideLabel(result, 'from')}`,
     `To: ${sideLabel(result, 'to')}`,
     `Changes: ${result.changes.length} (${result.added} added, ${result.removed} removed, ${result.changed} changed)`,
+    ...runModeNote(result),
   ].join('\n');
 }
 
@@ -52,7 +61,11 @@ function renderUnifiedChange(change: FlowComparisonChange): string[] {
 function renderUnified(result: FlowCompareResult): string {
   const flowName = qualifiedFlowName(result.apiName, result.namespace);
   const header = [`--- ${flowName}@${sideReference(result, 'from')}`, `+++ ${flowName}@${sideReference(result, 'to')}`];
-  return [...header, ...result.changes.flatMap(renderUnifiedChange)].join('\n');
+  return [
+    ...header,
+    ...runModeNote(result).map((note) => `# ${note}`),
+    ...result.changes.flatMap(renderUnifiedChange),
+  ].join('\n');
 }
 
 function renderMarkdown(result: FlowCompareResult): string {
@@ -66,6 +79,7 @@ function renderMarkdown(result: FlowCompareResult): string {
     '',
     `${sideLabel(result, 'from')} → ${sideLabel(result, 'to')}.`,
     '',
+    ...runModeNote(result).flatMap((note) => [`**${note}**`, '']),
     '| Change | Path | Before | After |',
     '| --- | --- | --- | --- |',
     ...rows,

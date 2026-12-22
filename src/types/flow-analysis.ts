@@ -5,6 +5,7 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import type { NamedFlowRequest, FlowVersionNumber } from './flow.js';
+import type { FlowRunModeChange } from './flow-run-mode.js';
 import type { FlowSource } from './flow-source.js';
 
 export type FlowComparisonVersionSelector = 'active' | 'latest' | FlowVersionNumber;
@@ -112,6 +113,7 @@ export interface FlowDependenciesResult {
 
 export interface FlowCompareRequest extends Omit<NamedFlowRequest, 'namespace'> {
   interfaceOnly?: boolean;
+  ignoreEndElements?: boolean;
   namespace?: string | null;
   from: FlowComparisonVersionSelector;
   to: FlowComparisonVersionSelector;
@@ -133,6 +135,8 @@ export interface FlowComparisonChange {
 
 export interface FlowCompareResult {
   interfaceOnly?: boolean;
+  ignoreEndElements?: boolean;
+  runModeChange?: FlowRunModeChange;
   apiName: string;
   namespace: string | null;
   definitionId: string | null;

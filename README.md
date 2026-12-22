@@ -12,8 +12,9 @@ The package is implemented in strict TypeScript using the current Salesforce ext
 - Node.js 22.19 or later.
 - A current Salesforce CLI installation. Orgs authorised with DPoP-bound tokens (`sf org login web --dpop`) are supported.
 - An authenticated Salesforce org with Flow Tooling API read access for commands that read org metadata.
-- Salesforce Code Analyzer and any dependencies it requires when local source analysis includes lint. Use version 5.17.0
-  or later: earlier versions can skip Flows that contain API 68.0 End elements without reporting an error.
+- Salesforce Code Analyzer 5.17.0 or later, and any dependencies it requires, for linting. `sf flow lint` and
+  `sf flow check` stop with `FlowCodeAnalyzerOutdated` on earlier versions, which can skip Flows that contain API 68.0
+  End elements without reporting an error.
 - Tooling API update or deletion access for commands that mutate `FlowDefinition` or `Flow` records.
 - Access to the selected active autolaunched Flow and its referenced data when using `sf flow run`.
 
@@ -66,6 +67,10 @@ New inspection commands also support local XML where applicable:
 | `sf flow explain`   | Inspect an element's conditions, assignments and outgoing paths.   |
 | `sf flow snapshot`  | Save selected org versions as XML with a checksummed manifest.     |
 | `sf flow drift`     | Compare a saved snapshot with an org without deploying anything.   |
+| `sf flow rollback`  | Reactivate the versions a snapshot recorded as active.             |
+| `sf flow impact`    | List Flows affected by a field or Apex class, including parents.   |
+| `sf flow run-mode`  | List Flows that run in system context.                             |
+| `sf flow coverage`  | Show active Flows and paths that have no tests.                    |
 
 ```bash
 sf flow search --source-dir force-app/main/default/flows --query Account --kind object
@@ -102,6 +107,7 @@ Drift validates manifest paths, identities and checksums before reading org meta
 status using the recorded selector and selection; selected named Flows remain bound to their captured namespaces.
 Additional Flows are reported only within that selection. Edited snapshot XML is rejected. No deployment or org
 mutation occurs. `--fail-on-drift` returns exit status 1 for differences, with the full report still available in JSON.
+Add `--ignore-end-elements` to hide the End elements that Flow Builder adds when it re-saves a Flow for API 68.0.
 
 ### Interface comparisons and local graphs
 
@@ -399,7 +405,8 @@ sf flow activate \
 | `--dry-run`           | —     | No       | `false`               | Resolve and report without changing Salesforce.    |
 | `--json`              | —     | No       | `false`               | Return the standard structured command result.     |
 
-Activate the latest eligible version:
+Activate the latest version. `latest` means the highest version whose status is `Active` or `Draft`, and falls back to
+the highest version of any status when there is none:
 
 ```bash
 sf flow activate \
@@ -407,7 +414,8 @@ sf flow activate \
   --api-name Order_Processing
 ```
 
-Activate an explicit version:
+Activate an explicit version. This can be any version, including an inactive one that a newer version replaced, which
+Salesforce reports as `Obsolete`. Only an `InvalidDraft`, a version saved with errors, is refused:
 
 ```bash
 sf flow activate \
@@ -502,6 +510,7 @@ sf flow compare \
   [--fail-on-difference] \
   [--only metadata|elements|resources|connectors ...] \
   [--ignore-order] \
+  [--ignore-end-elements] \
   [--ignore-path PATH ...] \
   [--format summary|unified|markdown] \
   [--output-file FILE] \
@@ -552,7 +561,11 @@ produce false changes. Top-level lifecycle `status` is excluded because `sf flow
 state.
 
 From API 68.0, Flow Builder saves End elements in auto-layout Flows. The first comparison after such a save can report added
-`$.ends` elements and connectors even when the Flow's behaviour is unchanged.
+`$.ends` elements and connectors even when the Flow's behaviour is unchanged. Add `--ignore-end-elements` to leave them
+out. A path that used to continue and now ends is still reported.
+
+A change to the Flow's run mode, or to the context it runs in, is also returned as `runModeChange` and shown in every
+output format. It appears whatever `--only` selects, unless `--interface-only` or `--ignore-path '$.runInMode'` is used.
 
 `--fail-on-difference` retains the comparison output but sets process status 1 when changes exist, making the command suitable for CI checks.
 
@@ -1221,6 +1234,86 @@ sf flow audit --type AutoLaunchedFlow --namespace example
 
 `--max-inactive-versions` defaults to `0` and applies to the combined Draft and Obsolete count. `--older-than` counts only inactive versions last modified before the age cutoff. These thresholds affect inactive-version findings; missing or behind active-version findings remain independent.
 
+## `sf flow run-mode`
+
+```bash
+sf flow run-mode --target-org MySandbox
+sf flow run-mode --context system-without-sharing --explicit-only
+sf flow run-mode --source-dir force-app/main/default/flows --explicit-only --fail-on-match
+```
+
+List Flows that run in system context, where they can read and change records the running user cannot. The command reads
+active versions unless `--flow-version latest` is used, and also accepts `--source-file` and `--source-dir`.
+
+| Context                  | Meaning                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `system-without-sharing` | Set on the Flow, or the default for record, schedule and platform event triggers. |
+| `system-with-sharing`    | Set on the Flow. Sharing rules apply, but object and field permissions do not.    |
+| `user`                   | Set on the Flow (API 68.0). The running user's permissions always apply.          |
+| `launch-dependent`       | No mode is set, so the context comes from whatever launches the Flow.             |
+| `unknown`                | A mode this version of the plugin does not recognise.                             |
+
+Without `--context`, the command lists both system contexts and `unknown`. `--explicit-only` leaves out Flows that use the
+Salesforce default. A `launch-dependent` Flow can still run with system access if its caller does.
+
+## `sf flow coverage`
+
+```bash
+sf apex run test --code-coverage --target-org MySandbox
+sf flow coverage --target-org MySandbox
+sf flow coverage --api-name Order_Processing --min-coverage 80
+```
+
+Read the coverage Salesforce recorded for active Flow versions and list the elements and paths that no test ran. The
+command does not run tests. It counts Apex tests and, where the org's API version records them, Flow tests.
+
+- `coverage` is the percentage of distinct elements that current tests ran, so it can differ from Salesforce's own figure.
+- `uncoveredPaths` lists connectors from a tested element to an untested one. A path that ends the Flow without reaching
+  another element cannot be measured.
+- Results that Salesforce marks as stale are not counted. The report says how many there were.
+- Screen Flows are skipped and listed in `screenFlowsSkipped`, because these tests cannot run them.
+
+`--min-coverage` applies to each Flow separately and sets exit status 1 if any Flow is below it.
+
+## `sf flow impact`
+
+```bash
+sf flow impact --field Account.Status__c --target-org MySandbox
+sf flow impact --apex-class OrderAction --source-dir force-app/main/default/flows --fail-on-match
+```
+
+List every Flow that refers to a field or Apex class, then every parent that calls one of those Flows, however many levels
+up. Parents include processes and orchestrations that launch a Flow. Each parent shows the path down to the reference.
+
+A reference is `confirmed` when the metadata identifies the object and `possible` when it cannot, for example
+`{!$Record.Account.Status__c}`, where the relationship's object is not stored in the Flow. References built at run time and
+whole records passed to Apex cannot be detected.
+
+The command reads active versions unless `--flow-version latest` is used. It always reads the whole org or directory, since
+a narrower selection could miss parents.
+
+## `sf flow rollback`
+
+```bash
+sf flow snapshot --flow-version active --api-name Order_Processing --output-dir snapshots/before-release --target-org MySandbox
+sf flow rollback --snapshot snapshots/before-release/snapshot.json --api-name Order_Processing --target-org MySandbox --dry-run
+sf flow rollback --snapshot snapshots/before-release/snapshot.json --all --target-org MySandbox
+```
+
+Reactivate the versions that were active when the snapshot was taken. Choose Flows with repeatable `--api-name`, or use
+`--all`. Every selected Flow is checked before any is changed:
+
+- The snapshot came from the same org, because version numbers differ between orgs.
+- The snapshot recorded the version as `Active`. With `--all`, other Flows are left alone and listed in `skipped`.
+- The version still exists and its metadata matches the snapshot. End elements added by a re-save are ignored.
+- The user can update Flow definitions, and `--if-active-version` matches if it was supplied for a single Flow.
+
+Each activation is guarded against a concurrent change and verified afterwards. Rolling back several Flows is not one
+transaction: if a Flow fails, the command stops and names those already rolled back.
+
+A snapshot needs an active version of every Flow it selects, so name the Flows with `--api-name` if the org also has
+inactive ones. To go back to a version without a snapshot, use `sf flow activate --flow-version NUMBER`.
+
 ## `sf flow prune`
 
 ```bash
@@ -1322,11 +1415,12 @@ These checks are point-in-time preflights, not an atomic guarantee. Permissions 
 | `FlowDefinitionAmbiguous`             | Multiple definitions matched; specify a namespace.                              |
 | `FlowVersionInvalid`                  | The version flag was neither `latest` nor a positive integer.                   |
 | `FlowVersionNotFound`                 | The requested version does not exist.                                           |
-| `FlowVersionNotActivatable`           | The selected version has an ineligible Salesforce status.                       |
+| `FlowVersionNotActivatable`           | The selected version was saved with errors and cannot be activated.             |
 | `FlowActiveVersionMismatch`           | The active version did not match the supplied concurrency guard.                |
 | `FlowLatestVersionMismatch`           | The latest version did not match the supplied concurrency guard.                |
 | `FlowActivationFailed`                | A validated Tooling API query or update failed.                                 |
 | `FlowActivationVerificationFailed`    | Salesforce did not report the requested version as active after the update.     |
+| `FlowRollbackFailed`                  | The snapshot could not be used, or a rollback stopped part-way.                 |
 | `FlowQueryFailed`                     | A validated Tooling API query or response failed.                               |
 | `FlowMutationFailed`                  | Salesforce rejected a validated Flow mutation.                                  |
 | `FlowMutationPermissionDenied`        | Tooling API reports that the user cannot perform the planned mutation.          |
@@ -1340,6 +1434,7 @@ These checks are point-in-time preflights, not an atomic guarantee. Permissions 
 | `FlowInspectionFailed`                | Flow metadata could not be described or rendered.                               |
 | `FlowSourceInvalid`                   | A local Flow source file or source-mode flag combination was invalid.           |
 | `FlowCodeAnalyzerUnavailable`         | Salesforce Code Analyzer is required but is not installed.                      |
+| `FlowCodeAnalyzerOutdated`            | The installed Code Analyzer is older than 5.17.0 or its version is unknown.     |
 | `FlowCodeAnalyzerFailed`              | Salesforce Code Analyzer failed or returned an invalid Flow Scanner result.     |
 | `FlowLintFailed`                      | Static Flow analysis or report output failed.                                   |
 | `FlowPruneFailed`                     | Flow prune planning or deletion failed.                                         |
@@ -1358,6 +1453,7 @@ These checks are point-in-time preflights, not an atomic guarantee. Permissions 
 | `FlowDataCloudMetricsUnavailable`     | Required DMOs were accessible, but the selected Flow/version record was absent. |
 | `FlowDataCloudMetricsFailed`          | Data Cloud DMO access, capability, query or response validation failed.         |
 | `FlowCheckFailed`                     | The requested read-only Flow checks could not be completed.                     |
+| `FlowCoverageFailed`                  | Recorded Flow test coverage could not be read.                                  |
 | `FlowBundleFailed`                    | The Flow bundle was incomplete or could not be written safely.                  |
 
 ## Development

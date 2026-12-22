@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$ref": "#/definitions/FlowRollbackResult",
+  "definitions": {
+    "FlowRollbackResult": {
+      "type": "object",
+      "properties": {
+        "targetOrg": {
+          "type": "string"
+        },
+        "snapshotCreatedAt": {
+          "type": "string"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "changed": {
+          "type": "boolean"
+        },
+        "flows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FlowRollbackEntry"
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Captured Flows left alone because their captured version was not active."
+        }
+      },
+      "required": ["targetOrg", "snapshotCreatedAt", "dryRun", "changed", "flows", "skipped"],
+      "additionalProperties": false
+    },
+    "FlowRollbackEntry": {
+      "type": "object",
+      "properties": {
+        "flow": {
+          "type": "string"
+        },
+        "previousActiveVersion": {
+          "type": ["number", "null"]
+        },
+        "activeVersion": {
+          "type": "number"
+        },
+        "changed": {
+          "type": "boolean"
+        }
+      },
+      "required": ["flow", "previousActiveVersion", "activeVersion", "changed"],
+      "additionalProperties": false
+    }
+  }
+}

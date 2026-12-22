@@ -10,13 +10,16 @@ import type {
   FlowCompareRequest,
   FlowCompareResult,
   FlowCompareSources,
-  FlowComparisonChange,
   FlowComparisonVersionSelector,
   FlowMetadataGateway,
   JsonObject,
 } from '../types/flow-analysis.js';
 import type { FlowDefinition, FlowDefinitionGateway, FlowDefinitionLookup, FlowVersion } from '../types/flow.js';
-import { compareFlowMetadata } from '../utils/flow-metadata-diff.js';
+import {
+  compareRequestedMetadata,
+  comparisonOutcome,
+  type RequestedComparison,
+} from '../utils/flow-requested-comparison.js';
 import { noFlowProgress, type FlowProgressReporter } from '../utils/flow-progress.js';
 import { qualifiedFlowName, selectFlowDefinition } from '../utils/flow-state.js';
 import { compareFlowSources } from './flow-source-comparison-service.js';
@@ -31,7 +34,7 @@ interface ResolvedComparison {
   toDefinition: FlowDefinition;
   fromVersion: FlowVersion;
   toVersion: FlowVersion;
-  changes: FlowComparisonChange[];
+  comparison: RequestedComparison;
 }
 
 interface RequiredComparisonGateways {
@@ -102,12 +105,8 @@ function assertMatchingFlowIdentity(contexts: { from: VersionContext; to: Versio
   }
 }
 
-function changeCount(changes: ReadonlyArray<FlowComparisonChange>, kind: FlowComparisonChange['kind']): number {
-  return changes.filter((change) => change.kind === kind).length;
-}
-
-function createResult(request: FlowCompareRequest, comparison: ResolvedComparison): FlowCompareResult {
-  const { fromDefinition, toDefinition, fromVersion, toVersion, changes } = comparison;
+function createResult(request: FlowCompareRequest, resolved: ResolvedComparison): FlowCompareResult {
+  const { fromDefinition, toDefinition, fromVersion, toVersion, comparison } = resolved;
   return {
     apiName: fromDefinition.apiName,
     namespace: fromDefinition.namespace,
@@ -117,18 +116,13 @@ function createResult(request: FlowCompareRequest, comparison: ResolvedCompariso
     requestedFrom: request.from,
     requestedTo: request.to,
     scopes: request.scopes,
-    ...(request.interfaceOnly === true ? { interfaceOnly: true } : {}),
     ignoreOrder: request.ignoreOrder,
     ignorePaths: request.ignorePaths,
     fromVersion: fromVersion.versionNumber,
     toVersion: toVersion.versionNumber,
     fromSourceFile: null,
     toSourceFile: null,
-    changes,
-    added: changeCount(changes, 'added'),
-    removed: changeCount(changes, 'removed'),
-    changed: changeCount(changes, 'changed'),
-    different: changes.length > 0,
+    ...comparisonOutcome(request, comparison),
     targetOrg: request.targetOrg,
     fromOrg: request.fromOrg,
     toOrg: request.toOrg,
@@ -144,12 +138,6 @@ function requiredGateway(
     throw flowComparisonFailed(`The ${side} comparison side requires an authenticated Salesforce org.`);
   }
   return gateway;
-}
-
-function ignoredPath(path: string, ignored: ReadonlyArray<string>): boolean {
-  return ignored.some(
-    (candidate) => path === candidate || path.startsWith(`${candidate}.`) || path.startsWith(`${candidate}[`)
-  );
 }
 
 function shouldRethrow(error: unknown): boolean {
@@ -169,17 +157,12 @@ async function resolveComparison(
   const sides = await resolveSides(gateways, request, progress);
   const { fromMetadata, toMetadata } = await loadMetadata(gateways, sides, progress);
   progress('comparing-metadata', sides.detail);
-  const changes = compareFlowMetadata(fromMetadata, toMetadata, {
-    scopes: request.scopes,
-    ...(request.interfaceOnly === true ? { interfaceOnly: true } : {}),
-    ignoreOrder: request.ignoreOrder,
-  }).filter((change) => !ignoredPath(change.path, request.ignorePaths));
   return {
     fromDefinition: sides.from.definition,
     toDefinition: sides.to.definition,
     fromVersion: sides.fromVersion,
     toVersion: sides.toVersion,
-    changes,
+    comparison: compareRequestedMetadata(request, { from: fromMetadata, to: toMetadata }, false),
   };
 }
 

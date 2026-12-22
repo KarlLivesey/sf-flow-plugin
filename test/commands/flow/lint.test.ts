@@ -66,7 +66,7 @@ function flags(): {
 
 describe('flow lint command', (): void => {
   beforeEach((): void => {
-    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'isInstalled').resolves(true);
+    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'findInstalled').resolves({ version: '5.17.0' });
   });
   it('defaults to linting the latest Flow version', (): void => {
     expect(FlowLint.flags['flow-version'].default).to.equal('latest');
@@ -90,7 +90,7 @@ describe('flow lint command', (): void => {
 
 describe('flow lint command qualified output', (): void => {
   beforeEach((): void => {
-    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'isInstalled').resolves(true);
+    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'findInstalled').resolves({ version: '5.17.0' });
   });
   it('qualifies the clean message', async (): Promise<void> => {
     $$.SANDBOX.stub(FlowLint.prototype, 'parseFlags').resolves(flags());

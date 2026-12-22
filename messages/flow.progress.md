@@ -173,3 +173,27 @@ Saving Flow snapshot
 # actions.drift
 
 Checking Flow drift
+
+# actions.coverage
+
+Measuring Flow test coverage
+
+# actions.impact
+
+Finding affected Flows
+
+# actions.rollback
+
+Rolling back Flows
+
+# actions.run-mode
+
+Reading Flow run modes
+
+# stages.loading-coverage
+
+Loading Flow test coverage
+
+# stages.checking-snapshot
+
+Checking the version against the snapshot

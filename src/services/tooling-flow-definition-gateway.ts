@@ -5,7 +5,6 @@
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import type { Connection } from '@salesforce/core';
-import type { z } from 'zod';
 
 import { flowMutationFailed, flowMutationPermissionDenied, flowQueryFailed } from '../errors/flow-errors.js';
 import {
@@ -16,7 +15,6 @@ import {
   metadataComponentDependencyRecordSchema,
   positiveFlowVersionSchema,
   toolingObjectPermissionSchema,
-  toolingQueryResultSchema,
 } from '../schemas/flow.js';
 import type {
   FlowDependencyQueryDirection,
@@ -33,9 +31,9 @@ import type {
   FlowMutationOperation,
   FlowVersion,
   FlowVersionNumber,
-  ToolingQueryResult,
 } from '../types/flow.js';
 import { validateFlowApiName, validateNamespace, validateSalesforceId } from '../utils/flow-name-validation.js';
+import { parseSalesforceValue, queryAllTooling } from './tooling-query.js';
 
 interface MutationOperationDetails {
   objectName: 'Flow' | 'FlowDefinition';
@@ -47,20 +45,6 @@ function mutationOperationDetails(operation: FlowMutationOperation): MutationOpe
   return operation === 'update-definition'
     ? { objectName: 'FlowDefinition', permission: 'updateable', description: 'update Flow definitions' }
     : { objectName: 'Flow', permission: 'deletable', description: 'delete Flow versions' };
-}
-
-function parseSalesforceValue<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
-  const result = schema.safeParse(value);
-  if (!result.success) {
-    throw flowQueryFailed(`Salesforce returned a malformed ${label}.`);
-  }
-  return result.data;
-}
-
-function parseQueryResult(value: unknown): ToolingQueryResult<unknown> {
-  const result = parseSalesforceValue(toolingQueryResultSchema, value, 'Tooling API query result');
-  const { done, totalSize, records, nextRecordsUrl } = result;
-  return nextRecordsUrl === undefined ? { done, totalSize, records } : { done, totalSize, records, nextRecordsUrl };
 }
 
 function parseDefinition(value: unknown): FlowDefinition {
@@ -261,15 +245,7 @@ export class ToolingFlowDefinitionGateway implements FlowDefinitionGateway {
   }
 
   private async queryAll(soql: string): Promise<ReadonlyArray<unknown>> {
-    try {
-      const firstPage: unknown = await this.connection.tooling.query(soql);
-      return await this.collectPages(parseQueryResult(firstPage), []);
-    } catch (error: unknown) {
-      if (error instanceof Error && error.name === 'FlowQueryFailed') {
-        throw error;
-      }
-      throw flowQueryFailed('The Salesforce Tooling API query failed.', error);
-    }
+    return queryAllTooling(this.connection, soql);
   }
 
   private async describePermissions(objectName: string): Promise<{ deletable: boolean; updateable: boolean }> {
@@ -282,19 +258,5 @@ export class ToolingFlowDefinitionGateway implements FlowDefinitionGateway {
       }
       throw flowQueryFailed(`The Salesforce Tooling API could not describe ${objectName} permissions.`, error);
     }
-  }
-  private async collectPages(
-    page: ToolingQueryResult<unknown>,
-    accumulated: ReadonlyArray<unknown>
-  ): Promise<ReadonlyArray<unknown>> {
-    const records = [...accumulated, ...page.records];
-    if (page.done) {
-      return records;
-    }
-    if (page.nextRecordsUrl === undefined) {
-      throw flowQueryFailed('Salesforce omitted the URL for the next Tooling API query page.');
-    }
-    const nextPage: unknown = await this.connection.tooling.queryMore(page.nextRecordsUrl);
-    return this.collectPages(parseQueryResult(nextPage), records);
   }
 }

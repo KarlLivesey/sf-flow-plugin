@@ -25,6 +25,7 @@ export interface FlowSnapshotResult {
 }
 
 export interface FlowDriftResult {
+  ignoreEndElements?: boolean;
   snapshotOrg: string;
   targetOrg: string;
   different: boolean;

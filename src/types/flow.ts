@@ -22,7 +22,8 @@ export interface NamedFlowRequest {
   apiVersion?: string;
 }
 
-export interface FlowActivationRequest extends NamedFlowRequest {
+export interface FlowActivationRequest extends Omit<NamedFlowRequest, 'namespace'> {
+  namespace?: string | null;
   requestedVersion: FlowVersionSelector;
   expectedActiveVersion?: FlowVersionNumber;
   expectedLatestVersion?: FlowVersionNumber;

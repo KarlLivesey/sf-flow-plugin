@@ -17,3 +17,7 @@ Path to the saved snapshot.json manifest.
 # flags.fail-on-drift.summary
 
 Exit with status 1 when changes, missing Flows or additional Flows are found.
+
+# flags.ignore-end-elements.summary
+
+Ignore End elements, and connectors to them, that Flow Builder adds when it re-saves a Flow for API 68.0.

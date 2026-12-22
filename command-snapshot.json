@@ -138,6 +138,7 @@
       "from",
       "from-file",
       "from-org",
+      "ignore-end-elements",
       "ignore-order",
       "ignore-path",
       "interface-only",
@@ -150,6 +151,14 @@
       "to-file",
       "to-org"
     ],
+    "plugin": "sf-flow-plugin"
+  },
+  {
+    "alias": [],
+    "command": "flow:coverage",
+    "flagAliases": [],
+    "flagChars": ["n", "o"],
+    "flags": ["api-name", "api-version", "flags-dir", "json", "min-coverage", "namespace", "target-org"],
     "plugin": "sf-flow-plugin"
   },
   {
@@ -265,7 +274,7 @@
     "command": "flow:drift",
     "flagAliases": [],
     "flagChars": ["o"],
-    "flags": ["api-version", "fail-on-drift", "flags-dir", "json", "snapshot", "target-org"],
+    "flags": ["api-version", "fail-on-drift", "flags-dir", "ignore-end-elements", "json", "snapshot", "target-org"],
     "plugin": "sf-flow-plugin"
   },
   {
@@ -345,6 +354,24 @@
       "source-dir",
       "source-file",
       "subflow-version",
+      "target-org"
+    ],
+    "plugin": "sf-flow-plugin"
+  },
+  {
+    "alias": [],
+    "command": "flow:impact",
+    "flagAliases": [],
+    "flagChars": ["o"],
+    "flags": [
+      "apex-class",
+      "api-version",
+      "fail-on-match",
+      "field",
+      "flags-dir",
+      "flow-version",
+      "json",
+      "source-dir",
       "target-org"
     ],
     "plugin": "sf-flow-plugin"
@@ -462,6 +489,24 @@
   },
   {
     "alias": [],
+    "command": "flow:rollback",
+    "flagAliases": [],
+    "flagChars": ["n", "o"],
+    "flags": [
+      "all",
+      "api-name",
+      "api-version",
+      "dry-run",
+      "flags-dir",
+      "if-active-version",
+      "json",
+      "snapshot",
+      "target-org"
+    ],
+    "plugin": "sf-flow-plugin"
+  },
+  {
+    "alias": [],
     "command": "flow:run",
     "flagAliases": [],
     "flagChars": ["n", "o"],
@@ -484,6 +529,27 @@
       "show-values",
       "target-org",
       "wait"
+    ],
+    "plugin": "sf-flow-plugin"
+  },
+  {
+    "alias": [],
+    "command": "flow:run-mode",
+    "flagAliases": [],
+    "flagChars": ["n", "o"],
+    "flags": [
+      "api-name",
+      "api-version",
+      "context",
+      "explicit-only",
+      "fail-on-match",
+      "flags-dir",
+      "flow-version",
+      "json",
+      "namespace",
+      "source-dir",
+      "source-file",
+      "target-org"
     ],
     "plugin": "sf-flow-plugin"
   },

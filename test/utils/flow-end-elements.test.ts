@@ -77,3 +77,43 @@ describe('API 68.0 Flow End elements', (): void => {
     });
   });
 });
+
+function comparedPaths(before: JsonObject, after: JsonObject): string[] {
+  return compareFlowMetadata(before, after, { ignoreEndElements: true }).map((change) => change.path);
+}
+
+describe('Ignoring End elements in a comparison', (): void => {
+  it('finds no change when a Flow is only re-saved', (): void => {
+    expect(comparedPaths(metadata(false), metadata(true))).to.deep.equal([]);
+    expect(comparedPaths(metadata(true), metadata(false))).to.deep.equal([]);
+  });
+
+  it('treats a null Tooling API connector as a path that ends the Flow', (): void => {
+    const before = { assignments: [{ name: 'Set_First', connector: null }], ends: [] };
+    const after = {
+      assignments: [{ name: 'Set_First', connector: { targetReference: 'END_1' } }],
+      ends: [{ name: 'END_1' }],
+    };
+    expect(comparedPaths(before, after)).to.deep.equal([]);
+  });
+
+  it('still reports a path that used to continue and now ends', (): void => {
+    const before = { assignments: [{ name: 'Set_First', connector: { targetReference: 'Send_Email' } }] };
+    const after = {
+      assignments: [{ name: 'Set_First', connector: { targetReference: 'END_1' } }],
+      ends: [{ name: 'END_1' }],
+    };
+    expect(comparedPaths(before, after)).to.deep.equal(['$.assignments[name="Set_First"].connector']);
+  });
+
+  it('still reports other edits made in the same save', (): void => {
+    const after = { ...metadata(true), description: 'Edited' };
+    expect(comparedPaths(metadata(false), after)).to.deep.equal(['$.description']);
+  });
+
+  it('leaves the compared metadata untouched', (): void => {
+    const source = metadata(true);
+    comparedPaths(source, metadata(false));
+    expect(source).to.deep.equal(metadata(true));
+  });
+});

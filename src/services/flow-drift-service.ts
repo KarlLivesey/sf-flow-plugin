@@ -15,6 +15,12 @@ import { boundedMap } from '../utils/bounded-map.js';
 interface DriftContext {
   before: ReadonlyMap<string, FlowSource>;
   after: ReadonlyMap<string, FlowDocument>;
+  ignoreEndElements: boolean;
+}
+
+export interface FlowDriftTarget {
+  targetOrg: string;
+  ignoreEndElements?: boolean;
 }
 
 async function driftEntry(flow: string, context: DriftContext): Promise<FlowDriftResult['flows'][number]> {
@@ -24,7 +30,10 @@ async function driftEntry(flow: string, context: DriftContext): Promise<FlowDrif
     return { flow, kind: before === undefined ? 'added' : 'missing', changes: [] };
   }
   const pair = await canonicalFlowComparisonPair(before.metadata, after.metadata);
-  const changes = compareFlowMetadata(pair.from, pair.to, { includeStatus: true });
+  const changes = compareFlowMetadata(pair.from, pair.to, {
+    includeStatus: true,
+    ignoreEndElements: context.ignoreEndElements,
+  });
   return { flow, kind: changes.length === 0 ? 'unchanged' : 'changed', changes };
 }
 
@@ -32,16 +41,17 @@ async function driftEntry(flow: string, context: DriftContext): Promise<FlowDrif
 export async function inspectFlowDrift(
   snapshot: { manifest: FlowSnapshotResult; sources: FlowSource[] },
   documents: ReadonlyArray<FlowDocument>,
-  targetOrg: string
+  { targetOrg, ignoreEndElements = false }: FlowDriftTarget
 ): Promise<FlowDriftResult> {
   const before = new Map(
     snapshot.sources.map((source) => [qualifiedFlowName(source.apiName, source.namespace), source])
   );
   const after = new Map(documents.map((document) => [document.description.qualifiedName, document]));
   const flows = await boundedMap([...new Set([...before.keys(), ...after.keys()])].sort(), 4, async (flow) =>
-    driftEntry(flow, { before, after })
+    driftEntry(flow, { before, after, ignoreEndElements })
   );
   return {
+    ...(ignoreEndElements ? { ignoreEndElements } : {}),
     snapshotOrg: snapshot.manifest.targetOrg,
     targetOrg,
     different: flows.some((flow) => flow.kind !== 'unchanged'),

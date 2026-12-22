@@ -5,6 +5,9 @@
     "FlowDriftResult": {
       "type": "object",
       "properties": {
+        "ignoreEndElements": {
+          "type": "boolean"
+        },
         "snapshotOrg": {
           "type": "string"
         },

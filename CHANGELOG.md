@@ -8,11 +8,17 @@ All notable user-visible changes to this project will be documented in this file
 
 - Orgs authorised with DPoP-bound access tokens, including the Apex SOAP requests used by rollback debugging and benchmarks.
 - API 68.0 End elements in Flow descriptions, graphs, explanations, searches and element-scoped comparisons. Structural metrics exclude them.
+- `sf flow run-mode` lists Flows that run in system context. `sf flow compare` reports run-mode changes.
+- `sf flow coverage` shows active Flows and paths that no Apex or Flow test ran, with a `--min-coverage` threshold.
+- `sf flow rollback` reactivates the versions that a snapshot recorded as active.
+- `sf flow impact` lists every Flow affected by a field or Apex class, including parent Flows.
+- `--ignore-end-elements` for `sf flow compare` and `sf flow drift` hides changes caused only by re-saving a Flow for API 68.0.
 
 ### Changed
 
 - Updated to `@salesforce/core` 9, `@salesforce/sf-plugins-core` 13 and `@oclif/core` 5.
-- Documented Salesforce Code Analyzer 5.17.0 as the minimum version for linting Flows with End elements.
+- `sf flow lint` and `sf flow check` require Salesforce Code Analyzer 5.17.0 or later when linting. Earlier versions can skip Flows with End elements and still pass.
+- `sf flow activate --flow-version` accepts any version except one saved with errors, including inactive versions that a newer one replaced.
 
 ## 1.7.1 - 2026-12-21
 

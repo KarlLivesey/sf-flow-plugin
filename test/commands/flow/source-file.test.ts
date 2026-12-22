@@ -31,7 +31,7 @@ const fixtureDirectory = resolve('test/nuts/fixtures/project/v3/main/default/flo
 describe('local Flow source commands', (): void => {
   it('runs lint without calling an org-backed service', async (): Promise<void> => {
     const orgLint = $$.SANDBOX.stub(FlowLintService.prototype, 'lint');
-    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'isInstalled').resolves(true);
+    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'findInstalled').resolves({ version: '5.17.0' });
     $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'analyse').resolves([]);
     const result = await FlowLint.run(['--source-file', fixture, '--json']);
     expect(orgLint.called).to.equal(false);
@@ -46,7 +46,7 @@ describe('local Flow source commands', (): void => {
   });
 
   it('reports the Code Analyzer installation command in JSON mode instead of prompting', async (): Promise<void> => {
-    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'isInstalled').resolves(false);
+    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'findInstalled').resolves(null);
     await expectErrorName(
       FlowLint.run(['--source-file', fixture, '--no-prompt', '--json']),
       'FlowCodeAnalyzerUnavailable'
@@ -58,7 +58,7 @@ describe('local Flow source commands', (): void => {
     const sourceFile = join(directory, 'Changed_Flow.flow-meta.xml');
     try {
       await writeFile(sourceFile, await readFile(fixture));
-      $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'isInstalled').resolves(true);
+      $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'findInstalled').resolves({ version: '5.17.0' });
       $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'analyse').callsFake(async () => {
         await writeFile(sourceFile, (await readFile(sourceFile, 'utf8')).replace('Plugin Test Flow', 'Changed Flow'));
         return [];
@@ -164,7 +164,7 @@ describe('local Flow source inspection commands', (): void => {
 
 describe('local Flow source directory commands', (): void => {
   it('lints every Flow in a source directory with one Analyzer run', async (): Promise<void> => {
-    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'isInstalled').resolves(true);
+    $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'findInstalled').resolves({ version: '5.17.0' });
     const analyse = $$.SANDBOX.stub(SalesforceCodeAnalyzerFlowService.prototype, 'analyse').resolves([]);
     const result = await FlowLint.run(['--source-dir', fixtureDirectory, '--json']);
     expect('flows' in result && result.flows).to.have.length(1);

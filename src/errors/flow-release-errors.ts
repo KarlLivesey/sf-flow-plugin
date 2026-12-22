@@ -85,3 +85,21 @@ export function flowBundleFailed(message: string, cause?: unknown): SfError {
     ...(cause === undefined ? {} : { cause }),
   });
 }
+
+export function flowCoverageFailed(message: string, cause?: unknown): SfError {
+  return createFlowError({
+    code: 'FlowCoverageFailed',
+    message,
+    action: 'Confirm that your user can read Tooling API test coverage, then run the command again.',
+    ...(cause === undefined ? {} : { cause }),
+  });
+}
+
+export function flowRollbackFailed(message: string, cause?: unknown): SfError {
+  return createFlowError({
+    code: 'FlowRollbackFailed',
+    message,
+    action: 'Compare the snapshot with "sf flow versions", then choose the version to activate.',
+    ...(cause === undefined ? {} : { cause }),
+  });
+}

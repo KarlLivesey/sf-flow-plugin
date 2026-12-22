@@ -9,14 +9,17 @@ import type {
   FlowCompareRequest,
   FlowCompareResult,
   FlowCompareSources,
-  FlowComparisonChange,
   FlowComparisonVersionSelector,
   FlowMetadataGateway,
   JsonObject,
 } from '../types/flow-analysis.js';
 import type { FlowDefinitionGateway, FlowVersion } from '../types/flow.js';
 import { canonicalFlowComparisonPair } from '../utils/flow-comparison-canonical.js';
-import { compareFlowMetadata } from '../utils/flow-metadata-diff.js';
+import {
+  compareRequestedMetadata,
+  comparisonOutcome,
+  type RequestedComparison,
+} from '../utils/flow-requested-comparison.js';
 import type { FlowProgressReporter } from '../utils/flow-progress.js';
 import { qualifiedFlowName, selectFlowDefinition } from '../utils/flow-state.js';
 
@@ -137,20 +140,10 @@ function requiredGateway(gateway: ComparisonGateway | undefined, side: 'source' 
   return gateway;
 }
 
-function ignoredPath(path: string, ignored: ReadonlyArray<string>): boolean {
-  return ignored.some(
-    (candidate) => path === candidate || path.startsWith(`${candidate}.`) || path.startsWith(`${candidate}[`)
-  );
-}
-
-function changeCount(changes: ReadonlyArray<FlowComparisonChange>, kind: FlowComparisonChange['kind']): number {
-  return changes.filter((change) => change.kind === kind).length;
-}
-
 function createResult(
   request: FlowCompareRequest,
   operands: { from: ComparisonOperand; to: ComparisonOperand },
-  changes: FlowComparisonChange[]
+  comparison: RequestedComparison
 ): FlowCompareResult {
   const { from, to } = operands;
   return {
@@ -162,18 +155,13 @@ function createResult(
     requestedFrom: from.sourceFile === null ? request.from : null,
     requestedTo: to.sourceFile === null ? request.to : null,
     scopes: request.scopes,
-    ...(request.interfaceOnly === true ? { interfaceOnly: true } : {}),
     ignoreOrder: request.ignoreOrder,
     ignorePaths: request.ignorePaths,
     fromVersion: from.version,
     toVersion: to.version,
     fromSourceFile: from.sourceFile,
     toSourceFile: to.sourceFile,
-    changes,
-    added: changeCount(changes, 'added'),
-    removed: changeCount(changes, 'removed'),
-    changed: changeCount(changes, 'changed'),
-    different: changes.length > 0,
+    ...comparisonOutcome(request, comparison),
     targetOrg: from.org === to.org ? from.org : null,
     fromOrg: from.org,
     toOrg: to.org,
@@ -206,11 +194,5 @@ export async function compareFlowSources(context: SourceComparisonContext): Prom
   assertMatchingIdentity(request, from, to);
   progress('comparing-metadata', `${operandName(from)} → ${operandName(to)}`);
   const metadata = await canonicalFlowComparisonPair(from.metadata, to.metadata);
-  const changes = compareFlowMetadata(metadata.from, metadata.to, {
-    scopes: request.scopes,
-    ...(request.interfaceOnly === true ? { interfaceOnly: true } : {}),
-    ignoreOrder: request.ignoreOrder,
-    includeStatus: true,
-  }).filter((change) => !ignoredPath(change.path, request.ignorePaths));
-  return createResult(request, { from, to }, changes);
+  return createResult(request, { from, to }, compareRequestedMetadata(request, metadata, true));
 }

@@ -13,7 +13,11 @@ import {
 
 import type { FlowVersion, FlowVersionSelector } from '../types/flow.js';
 
-const ACTIVATABLE_STATUSES = new Set(['Active', 'Draft']);
+/** "latest" prefers versions still in use or in progress over ones a newer version replaced. */
+const LATEST_STATUSES = new Set(['Active', 'Draft']);
+
+/** Salesforce saves a version with unresolved errors under this status and will not activate it. */
+const INVALID_STATUS = 'InvalidDraft';
 
 function assertUniqueVersions(apiName: string, versions: ReadonlyArray<FlowVersion>): void {
   const versionNumbers = versions.map((version) => version.versionNumber);
@@ -27,8 +31,8 @@ function selectVersion(
   selector: FlowVersionSelector,
   versions: ReadonlyArray<FlowVersion>
 ): FlowVersion {
-  const activatableVersions = versions.filter((version) => ACTIVATABLE_STATUSES.has(version.status));
-  const latestCandidates = activatableVersions.length === 0 ? versions : activatableVersions;
+  const preferredVersions = versions.filter((version) => LATEST_STATUSES.has(version.status));
+  const latestCandidates = preferredVersions.length === 0 ? versions : preferredVersions;
   const selected =
     selector === 'latest'
       ? latestCandidates.reduce<FlowVersion | undefined>(
@@ -53,7 +57,7 @@ export function resolveFlowVersion(
   }
   assertUniqueVersions(apiName, versions);
   const selected = selectVersion(apiName, selector, versions);
-  if (!ACTIVATABLE_STATUSES.has(selected.status)) {
+  if (selected.status === INVALID_STATUS) {
     throw flowVersionNotActivatable(apiName, selected.versionNumber, selected.status);
   }
   return selected;
