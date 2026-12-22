@@ -108,21 +108,29 @@ function omitsInactive(definition: FlowDefinition, request: DocumentSelection): 
   );
 }
 
+export interface SelectedOrgVersions {
+  versions: SelectedFlowVersion[];
+  /** Qualified names of the Flows that skipInactive left out. */
+  inactiveFlows: string[];
+}
+
 /** Bulk inventory reads that fail when a selected Flow lacks the requested version. */
 export async function selectOrgVersions(
   gateway: FlowDefinitionGateway,
   request: DocumentSelection,
   progress: FlowProgressReporter = noFlowProgress
-): Promise<SelectedFlowVersion[]> {
+): Promise<SelectedOrgVersions> {
   progress('loading-flows', 'Flow definitions for metadata inspection');
-  const definitions = selectDocuments(await gateway.findAllDefinitions(), request).filter(
-    (definition) => !omitsInactive(definition, request)
-  );
+  const definitions = selectDocuments(await gateway.findAllDefinitions(), request);
   const versions = await gateway.findAllVersions();
-  return definitions.map((definition) => ({
-    definition,
-    version: selectedVersion(definition, versions, request.version),
-  }));
+  return {
+    versions: definitions
+      .filter((definition) => !omitsInactive(definition, request))
+      .map((definition) => ({ definition, version: selectedVersion(definition, versions, request.version) })),
+    inactiveFlows: definitions
+      .filter((definition) => omitsInactive(definition, request))
+      .map((definition) => qualifiedFlowName(definition.apiName, definition.namespace)),
+  };
 }
 
 export async function loadVersionDocuments(
@@ -151,6 +159,6 @@ export async function loadOrgDocuments(
   request: DocumentSelection,
   progress: FlowProgressReporter = noFlowProgress
 ): Promise<FlowDocument[]> {
-  const versions = await selectOrgVersions(gateway, request, progress);
+  const { versions } = await selectOrgVersions(gateway, request, progress);
   return loadVersionDocuments(gateway, { versions, targetOrg: request.targetOrg }, progress);
 }

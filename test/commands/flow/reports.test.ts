@@ -15,6 +15,7 @@ import FlowCoverage from '../../../src/commands/flow/coverage.js';
 import FlowImpact, { parseImpactTarget } from '../../../src/commands/flow/impact.js';
 import FlowRollback from '../../../src/commands/flow/rollback.js';
 import FlowRunMode from '../../../src/commands/flow/run-mode.js';
+import FlowTriggerOrder from '../../../src/commands/flow/trigger-order.js';
 import { FlowCoverageService } from '../../../src/services/flow-coverage-service.js';
 import { FlowRollbackService } from '../../../src/services/flow-rollback-service.js';
 import { saveFlowSnapshot } from '../../../src/services/flow-snapshot-service.js';
@@ -82,6 +83,31 @@ describe('flow run-mode and impact from local source', (): void => {
         .to.throw()
         .with.property('name', 'FlowInputInvalid');
     }
+  });
+});
+
+describe('flow trigger-order from local source', (): void => {
+  const start = { object: 'Account', triggerType: 'RecordAfterSave', recordTriggerType: 'Create' };
+
+  it('reads trigger order values from XML', async (): Promise<void> => {
+    await writeFlow('Second', { start, triggerOrder: 20 });
+    await writeFlow('First', { start, triggerOrder: 5 });
+    const args = ['--source-dir', directory, '--object', 'Account', '--fail-on-unordered'];
+    const decided = await FlowTriggerOrder.run(args);
+    expect(decided.groups[0]?.flows.map(({ flow, position }) => [flow, position])).to.deep.equal([
+      ['First', 1],
+      ['Second', 2],
+    ]);
+    expect(await exitCodeOf(async () => FlowTriggerOrder.run(args))).to.equal(undefined);
+  });
+
+  it('warns about an undecided order and fails on request', async (): Promise<void> => {
+    const args = ['--source-dir', directory];
+    await writeFlow('Blank_A', { start });
+    await writeFlow('Blank_B', { start });
+    expect(await exitCodeOf(async () => FlowTriggerOrder.run(args))).to.equal(undefined);
+    expect(await exitCodeOf(async () => FlowTriggerOrder.run([...args, '--fail-on-unordered']))).to.equal(1);
+    expect(commandUx.warn.calledWithMatch('no trigger order')).to.equal(true);
   });
 });
 

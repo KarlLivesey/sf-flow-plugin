@@ -41,6 +41,7 @@ async function drift(
       namespace: selection.namespace ?? undefined,
       allowMissing: true,
       exactNames: true,
+      skipInactive: selection.skipInactive === true,
       version: snapshot.manifest.versionSelector,
       targetOrg: context.targetOrg,
     },

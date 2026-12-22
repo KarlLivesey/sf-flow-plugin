@@ -11,11 +11,12 @@ import { expect } from 'chai';
 import FlowSnapshot from '../../../src/commands/flow/snapshot.js';
 import FlowDrift from '../../../src/commands/flow/drift.js';
 import { saveFlowSnapshot } from '../../../src/services/flow-snapshot-service.js';
+import type { FlowSnapshotResult } from '../../../src/types/flow-snapshot.js';
 import { ToolingFlowDefinitionGateway } from '../../../src/services/tooling-flow-definition-gateway.js';
 import { documentFixture } from '../../helpers/flow-document-fixtures.js';
 import { createCommandOrg } from '../../helpers/command-org.js';
 import { commandTestContext as $$ } from '../../helpers/command-test-context.js';
-import { flowDefinition, flowVersion } from '../../helpers/fake-flow-gateway.js';
+import { expectErrorName, flowDefinition, flowVersion } from '../../helpers/fake-flow-gateway.js';
 
 function emptyOrgGateway(): void {
   $$.SANDBOX.stub(ToolingFlowDefinitionGateway.prototype, 'findAllDefinitions').resolves([]);
@@ -125,4 +126,82 @@ describe('Exact snapshot identities during drift', (): void => {
       await unmanagedDrift(directory, options);
     });
   }
+});
+
+const inactiveOrgIds = ['300000000000001', '300000000000002'];
+const versions = inactiveOrgIds.map((id) => flowVersion(id, 1, 'Active'));
+
+function orgWithActive(active: ReadonlyArray<boolean>): void {
+  $$.SANDBOX.restore();
+  $$.SANDBOX.stub(ToolingFlowDefinitionGateway.prototype, 'findAllDefinitions').resolves(
+    inactiveOrgIds.map((id, index) => {
+      const versionId = versions[index]?.id ?? null;
+      return flowDefinition({
+        id,
+        apiName: index === 0 ? 'Running' : 'Paused',
+        activeVersionId: active[index] === true ? versionId : null,
+        latestVersionId: versionId,
+      });
+    })
+  );
+  $$.SANDBOX.stub(ToolingFlowDefinitionGateway.prototype, 'findAllVersions').resolves(versions);
+  $$.SANDBOX.stub(ToolingFlowDefinitionGateway.prototype, 'getVersionMetadata').resolves(documentFixture().metadata);
+}
+
+async function snapshotOrg(
+  directory: string,
+  version: 'active' | 'latest',
+  skipInactive: boolean
+): Promise<FlowSnapshotResult> {
+  $$.SANDBOX.stub(FlowSnapshot.prototype, 'parseFlags').resolves({
+    'api-name': undefined,
+    namespace: undefined,
+    'flow-version': version,
+    'target-org': createCommandOrg(),
+    'api-version': undefined,
+    'output-dir': directory,
+    'skip-inactive': skipInactive,
+  });
+  return FlowSnapshot.run(['--json']);
+}
+
+describe('Snapshots of an org with inactive Flows', (): void => {
+  let directory: string;
+  beforeEach(async (): Promise<void> => {
+    directory = await mkdtemp(join(tmpdir(), 'flow inactive snapshot '));
+  });
+  afterEach(async (): Promise<void> => {
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  it('fails without the flag and lists what the flag leaves out', async (): Promise<void> => {
+    orgWithActive([true, false]);
+    await expectErrorName(snapshotOrg(directory, 'active', false), 'FlowInspectionFailed');
+    orgWithActive([true, false]);
+    const result = await snapshotOrg(directory, 'active', true);
+    expect(result.flows.map((flow) => flow.apiName)).to.deep.equal(['Running']);
+    expect(result.inactiveFlows).to.deep.equal(['Paused']);
+  });
+
+  it('rejects the flag for other versions', async (): Promise<void> => {
+    orgWithActive([true, false]);
+    await expectErrorName(snapshotOrg(directory, 'latest', true), 'FlowInputInvalid');
+  });
+
+  it('lets drift report activations and deactivations since the snapshot', async (): Promise<void> => {
+    orgWithActive([true, false]);
+    await snapshotOrg(directory, 'active', true);
+    orgWithActive([false, true]);
+    $$.SANDBOX.stub(FlowDrift.prototype, 'parseFlags').resolves({
+      snapshot: join(directory, 'snapshot.json'),
+      'target-org': createCommandOrg(),
+      'api-version': undefined,
+      'fail-on-drift': false,
+    });
+    const result = await FlowDrift.run(['--json']);
+    expect(result.flows.map(({ flow, kind }) => [flow, kind])).to.deep.equal([
+      ['Paused', 'added'],
+      ['Running', 'missing'],
+    ]);
+  });
 });

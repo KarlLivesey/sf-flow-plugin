@@ -33,6 +33,7 @@ import {
 
 export const flowSourceRootFields: Readonly<Record<string, FieldSchema>> = {
   apiVersion: number(),
+  triggerOrder: integer(),
   actionCalls: node({
     actionName: string(),
     actionType: string(),

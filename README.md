@@ -60,17 +60,18 @@ If `--target-org` is omitted, the command uses the Salesforce CLI `target-org` c
 
 New inspection commands also support local XML where applicable:
 
-| Command             | Purpose                                                            |
-| ------------------- | ------------------------------------------------------------------ |
-| `sf flow search`    | Find literal values and component references across Flow metadata. |
-| `sf flow resources` | Inspect resource declarations and their static usage locations.    |
-| `sf flow explain`   | Inspect an element's conditions, assignments and outgoing paths.   |
-| `sf flow snapshot`  | Save selected org versions as XML with a checksummed manifest.     |
-| `sf flow drift`     | Compare a saved snapshot with an org without deploying anything.   |
-| `sf flow rollback`  | Reactivate the versions a snapshot recorded as active.             |
-| `sf flow impact`    | List Flows affected by a field or Apex class, including parents.   |
-| `sf flow run-mode`  | List Flows that run in system context.                             |
-| `sf flow coverage`  | Show active Flows and paths that have no tests.                    |
+| Command                 | Purpose                                                            |
+| ----------------------- | ------------------------------------------------------------------ |
+| `sf flow search`        | Find literal values and component references across Flow metadata. |
+| `sf flow resources`     | Inspect resource declarations and their static usage locations.    |
+| `sf flow explain`       | Inspect an element's conditions, assignments and outgoing paths.   |
+| `sf flow snapshot`      | Save selected org versions as XML with a checksummed manifest.     |
+| `sf flow drift`         | Compare a saved snapshot with an org without deploying anything.   |
+| `sf flow rollback`      | Reactivate the versions a snapshot recorded as active.             |
+| `sf flow impact`        | List Flows affected by a field or Apex class, including parents.   |
+| `sf flow run-mode`      | List Flows that run in system context.                             |
+| `sf flow trigger-order` | Show which Flows run on an object, and in what order.              |
+| `sf flow coverage`      | Show active Flows and paths that have no tests.                    |
 
 ```bash
 sf flow search --source-dir force-app/main/default/flows --query Account --kind object
@@ -101,7 +102,9 @@ configuration and outgoing paths; they do not execute conditions or use AI. All 
 Snapshots default to latest versions, retain the original status and do not bundle dependencies. Their XML is for
 faithful review and comparison, not an automatically Draft deployment bundle. `snapshot.json` records the source
 org, resolved qualified identities, versions, selection and checksums. Existing files are never overwritten.
-Capturing several Flows is not an atomic org-wide transaction. A missing selected version fails the capture.
+Capturing several Flows is not an atomic org-wide transaction. A missing selected version fails the capture. To capture
+every active Flow, use `--flow-version active --skip-inactive`; Flows with no active version are listed in `inactiveFlows`.
+Drift then reports a listed Flow as `added` if it has been activated since.
 
 Drift validates manifest paths, identities and checksums before reading org metadata. It compares metadata and
 status using the recorded selector and selection; selected named Flows remain bound to their captured namespaces.
@@ -1256,6 +1259,35 @@ active versions unless `--flow-version latest` is used, and also accepts `--sour
 Without `--context`, the command lists both system contexts and `unknown`. `--explicit-only` leaves out Flows that use the
 Salesforce default. A `launch-dependent` Flow can still run with system access if its caller does.
 
+## `sf flow trigger-order`
+
+```bash
+sf flow trigger-order --object Account --target-org MySandbox
+sf flow trigger-order --object Account --event create --target-org MySandbox
+sf flow trigger-order --source-dir force-app/main/default/flows --fail-on-unordered
+```
+
+Show the record-triggered Flows on each object, grouped by event (`create`, `update` or `delete`) and by when they run
+(`before-save`, `before-delete` or `after-save`). Each group is listed in the order Salesforce runs it:
+
+1. Trigger order values from 1 to 1000, lowest first.
+2. Flows with no trigger order.
+3. Values from 1001 to 2000, lowest first.
+
+| `basis`           | What decides the position                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| `trigger-order`   | The Flow's own value.                                                                        |
+| `api-name`        | Several Flows share the value, so they run in API name order. Renaming one can reorder them. |
+| `activation-date` | The Flow has no value. If several have none, `position` is `null`.                           |
+| `later-paths`     | The Flow only has scheduled or asynchronous paths, so it does not run in this sequence.      |
+
+Salesforce runs Flows with no value by activation date, which Flow metadata does not store. A group with two or more is
+marked `"ordered": false`, and `--fail-on-unordered` sets exit status 1.
+
+The command reads active versions unless `--flow-version latest` is used. With `--source-dir`, every file is included
+whatever its status. Apex triggers, processes and other automation are not shown, and entry conditions are not evaluated,
+so two Flows in a group may never run for the same record.
+
 ## `sf flow coverage`
 
 ```bash
@@ -1311,8 +1343,9 @@ Reactivate the versions that were active when the snapshot was taken. Choose Flo
 Each activation is guarded against a concurrent change and verified afterwards. Rolling back several Flows is not one
 transaction: if a Flow fails, the command stops and names those already rolled back.
 
-A snapshot needs an active version of every Flow it selects, so name the Flows with `--api-name` if the org also has
-inactive ones. To go back to a version without a snapshot, use `sf flow activate --flow-version NUMBER`.
+To capture a whole org before a release, use `sf flow snapshot --flow-version active --skip-inactive`. Flows that were
+inactive at the time are not changed by a rollback, even if the release activated them. To go back to a version without a
+snapshot, use `sf flow activate --flow-version NUMBER`.
 
 ## `sf flow prune`
 

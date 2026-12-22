@@ -22,7 +22,12 @@ const manifestSchema = z.object({
   createdAt: z.iso.datetime(),
   targetOrg: z.string().min(1),
   versionSelector: z.union([z.literal('active'), z.literal('latest'), z.number().int().positive()]),
-  selection: z.object({ apiNames: z.array(name), namespace: name.nullable() }),
+  selection: z.object({
+    apiNames: z.array(name),
+    namespace: name.nullable(),
+    skipInactive: z.boolean().optional(),
+  }),
+  inactiveFlows: z.array(name).optional(),
   flows: z.array(
     z.object({
       apiName: name,

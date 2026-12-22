@@ -581,7 +581,35 @@
     "command": "flow:snapshot",
     "flagAliases": [],
     "flagChars": ["n", "o"],
-    "flags": ["api-name", "api-version", "flags-dir", "flow-version", "json", "namespace", "output-dir", "target-org"],
+    "flags": [
+      "api-name",
+      "api-version",
+      "flags-dir",
+      "flow-version",
+      "json",
+      "namespace",
+      "output-dir",
+      "skip-inactive",
+      "target-org"
+    ],
+    "plugin": "sf-flow-plugin"
+  },
+  {
+    "alias": [],
+    "command": "flow:trigger-order",
+    "flagAliases": [],
+    "flagChars": ["o"],
+    "flags": [
+      "api-version",
+      "event",
+      "fail-on-unordered",
+      "flags-dir",
+      "flow-version",
+      "json",
+      "object",
+      "source-dir",
+      "target-org"
+    ],
     "plugin": "sf-flow-plugin"
   },
   {

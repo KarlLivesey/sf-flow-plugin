@@ -25,6 +25,7 @@ export type FlowProgressAction =
   | 'impact'
   | 'rollback'
   | 'run-mode'
+  | 'trigger-order'
   | 'check'
   | 'deactivate'
   | 'delete-version'
@@ -83,6 +84,7 @@ const actionMessages: Record<FlowProgressAction, string> = {
   impact: messages.getMessage('actions.impact'),
   rollback: messages.getMessage('actions.rollback'),
   'run-mode': messages.getMessage('actions.run-mode'),
+  'trigger-order': messages.getMessage('actions.trigger-order'),
   check: messages.getMessage('actions.check'),
   deactivate: messages.getMessage('actions.deactivate'),
   'delete-version': messages.getMessage('actions.delete-version'),

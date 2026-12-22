@@ -29,10 +29,20 @@
             },
             "namespace": {
               "type": ["string", "null"]
+            },
+            "skipInactive": {
+              "type": "boolean"
             }
           },
           "required": ["apiNames", "namespace"],
           "additionalProperties": false
+        },
+        "inactiveFlows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Flows left out by --skip-inactive because no version was active."
         },
         "flows": {
           "type": "array",

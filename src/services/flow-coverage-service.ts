@@ -111,7 +111,8 @@ export class FlowCoverageService {
   ): Promise<FlowCoverageResult> {
     const { apiNames, namespace, targetOrg, minimumCoverage } = request;
     const selection = { apiNames, namespace, targetOrg, version: 'active' as const, skipInactive: true };
-    const selected = partitionScreenFlows(await selectOrgVersions(this.gateway, selection, progress));
+    const { versions } = await selectOrgVersions(this.gateway, selection, progress);
+    const selected = partitionScreenFlows(versions);
     progress('loading-coverage', `${selected.versions.length} active Flow versions`);
     const coverageFor = await loadCoverage(this.coverageGateway, selected.versions);
     const documents = await loadVersionDocuments(this.gateway, { versions: selected.versions, targetOrg }, progress);
