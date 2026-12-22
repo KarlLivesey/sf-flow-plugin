@@ -11,7 +11,7 @@ import { Flags, SfCommand } from '@salesforce/sf-plugins-core';
 import { FlowRollbackService } from '../../services/flow-rollback-service.js';
 import { readFlowSnapshot } from '../../services/flow-snapshot-reader.js';
 import { ToolingFlowDefinitionGateway } from '../../services/tooling-flow-definition-gateway.js';
-import type { FlowRollbackResult } from '../../types/flow-rollback.js';
+import type { FlowRollbackEntry, FlowRollbackResult } from '../../types/flow-rollback.js';
 import { createFlowCommandContext } from '../../utils/flow-command.js';
 import { documentFlags } from '../../utils/flow-document-command.js';
 import { withFlowProgress } from '../../utils/flow-progress.js';
@@ -27,6 +27,17 @@ export interface RollbackFlagValues {
   'if-active-version': number | undefined;
   'api-version': string | undefined;
   'dry-run': boolean;
+  'deactivate-new'?: boolean;
+}
+
+function outcomeMessage(flow: FlowRollbackEntry, dryRun: boolean): string {
+  if (flow.previousActiveVersion === flow.activeVersion) {
+    return messages.getMessage('info.unchanged');
+  }
+  if (flow.activeVersion === null) {
+    return messages.getMessage(dryRun ? 'info.planned-deactivation' : 'info.deactivated');
+  }
+  return messages.getMessage(dryRun ? 'info.planned' : 'info.reactivated');
 }
 
 export default class FlowRollback extends SfCommand<FlowRollbackResult> {
@@ -42,6 +53,11 @@ export default class FlowRollback extends SfCommand<FlowRollbackResult> {
       summary: messages.getMessage('flags.api-name.summary'),
     }),
     all: Flags.boolean({ exactlyOne: ['api-name', 'all'], summary: messages.getMessage('flags.all.summary') }),
+    'deactivate-new': Flags.boolean({
+      // One of --api-name and --all is always required, so this also means --all.
+      exclusive: ['api-name', 'if-active-version'],
+      summary: messages.getMessage('flags.deactivate-new.summary'),
+    }),
     'target-org': documentFlags['target-org'],
     'if-active-version': Flags.integer({ summary: messages.getMessage('flags.if-active-version.summary') }),
     'api-version': documentFlags['api-version'],
@@ -60,6 +76,7 @@ export default class FlowRollback extends SfCommand<FlowRollbackResult> {
           apiNames: flags['api-name'] ?? [],
           targetOrg,
           dryRun: flags['dry-run'],
+          ...(flags['deactivate-new'] === true ? { deactivateNew: true } : {}),
           ...(expected === undefined ? {} : { expectedActiveVersion: expected }),
         },
         progress
@@ -82,14 +99,8 @@ export default class FlowRollback extends SfCommand<FlowRollbackResult> {
       data: result.flows.map((flow) => ({
         flow: flow.flow,
         from: flow.previousActiveVersion ?? '-',
-        to: flow.activeVersion,
-        result: messages.getMessage(
-          flow.previousActiveVersion === flow.activeVersion
-            ? 'info.unchanged'
-            : result.dryRun
-            ? 'info.planned'
-            : 'info.reactivated'
-        ),
+        to: flow.activeVersion ?? '-',
+        result: outcomeMessage(flow, result.dryRun),
       })),
       columns: [
         { key: 'flow', name: 'Flow' },

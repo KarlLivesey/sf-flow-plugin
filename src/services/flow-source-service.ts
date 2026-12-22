@@ -248,17 +248,19 @@ export async function readFlowSourceFile(file: string): Promise<FlowSourceFile> 
   return { sourceFile, content, snapshot };
 }
 
+export type FlowSourceContent = Omit<FlowSource, 'snapshot'>;
+
+/** Parse Flow XML that need not be a file on disk, such as a version read from Git. */
+export async function parseFlowSourceContent(sourceFile: string, content: string): Promise<FlowSourceContent> {
+  const identity = sourceIdentity(sourceFile);
+  const metadata = await parseMetadata(content, sourceFile);
+  return { ...identity, sourceFile, metadata, description: descriptionFor(sourceFile, identity, metadata) };
+}
+
 export async function parseFlowSourceFile(file: FlowSourceFile): Promise<FlowSource> {
-  const identity = sourceIdentity(file.sourceFile);
-  const metadata = await parseMetadata(file.content, file.sourceFile);
+  const source = await parseFlowSourceContent(file.sourceFile, file.content);
   await verifyFlowSourceSnapshot(file.snapshot);
-  return {
-    ...identity,
-    sourceFile: file.sourceFile,
-    snapshot: file.snapshot,
-    metadata,
-    description: descriptionFor(file.sourceFile, identity, metadata),
-  };
+  return { ...source, snapshot: file.snapshot };
 }
 
 export async function loadFlowSource(file: string): Promise<FlowSource> {

@@ -471,6 +471,14 @@
   },
   {
     "alias": [],
+    "command": "flow:report",
+    "flagAliases": [],
+    "flagChars": [],
+    "flags": ["base", "fail-on", "flags-dir", "json", "lint", "no-prompt", "output-file", "source-dir"],
+    "plugin": "sf-flow-plugin"
+  },
+  {
+    "alias": [],
     "command": "flow:resources",
     "flagAliases": [],
     "flagChars": ["n", "o"],
@@ -496,6 +504,7 @@
       "all",
       "api-name",
       "api-version",
+      "deactivate-new",
       "dry-run",
       "flags-dir",
       "if-active-version",

@@ -163,7 +163,8 @@ export interface FlowVersionsRequest extends NamedFlowRequest {
   limit?: number;
 }
 
-export interface FlowDeactivationRequest extends NamedFlowRequest {
+export interface FlowDeactivationRequest extends Omit<NamedFlowRequest, 'namespace'> {
+  namespace?: string | null;
   expectedActiveVersion?: FlowVersionNumber;
   expectedLatestVersion?: FlowVersionNumber;
   dryRun: boolean;

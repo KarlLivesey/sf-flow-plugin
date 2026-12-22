@@ -23,6 +23,7 @@ export type FlowProgressAction =
   | 'compare'
   | 'coverage'
   | 'impact'
+  | 'report'
   | 'rollback'
   | 'run-mode'
   | 'trigger-order'
@@ -82,6 +83,7 @@ const actionMessages: Record<FlowProgressAction, string> = {
   compare: messages.getMessage('actions.compare'),
   coverage: messages.getMessage('actions.coverage'),
   impact: messages.getMessage('actions.impact'),
+  report: messages.getMessage('actions.report'),
   rollback: messages.getMessage('actions.rollback'),
   'run-mode': messages.getMessage('actions.run-mode'),
   'trigger-order': messages.getMessage('actions.trigger-order'),

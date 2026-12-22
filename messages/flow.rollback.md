@@ -18,6 +18,10 @@ API name of a captured Flow to roll back. Repeat to select several.
 
 Roll back every Flow that the snapshot recorded as active.
 
+# flags.deactivate-new.summary
+
+Also turn off Flows that are active now but were not when the snapshot was taken, whoever activated them. Requires a snapshot of every active Flow. Check the list with --dry-run first.
+
 # flags.if-active-version.summary
 
 Roll back only if this version is active now. Applies to a single Flow.
@@ -36,6 +40,10 @@ Check and report the rollback without changing Salesforce.
 
   <%= config.bin %> <%= command.id %> --snapshot snapshots/before-release/snapshot.json --all --target-org MySandbox
 
+- Also preview turning off Flows activated since the snapshot:
+
+  <%= config.bin %> <%= command.id %> --snapshot snapshots/before-release/snapshot.json --all --deactivate-new --target-org MySandbox --dry-run
+
 # info.title
 
 Flow rollback
@@ -51,6 +59,14 @@ Reactivated and verified
 # info.planned
 
 Would reactivate
+
+# info.deactivated
+
+Deactivated and verified
+
+# info.planned-deactivation
+
+Would deactivate
 
 # info.unchanged
 

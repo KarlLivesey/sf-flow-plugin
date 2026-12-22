@@ -28,9 +28,9 @@ function metadata(overrides: JsonObject = {}): JsonObject {
 }
 
 /** Version 1 was active at capture; version 2 has since replaced it, leaving version 1 Obsolete. */
-function orgGateway(): FakeFlowGateway {
-  const versions = FLOWS.flatMap(({ id }) => [flowVersion(id, 1, 'Obsolete'), flowVersion(id, 2, 'Active')]);
-  const definitions = FLOWS.map(({ id, apiName }) => {
+function orgGateway(flows = FLOWS): FakeFlowGateway {
+  const versions = flows.flatMap(({ id }) => [flowVersion(id, 1, 'Obsolete'), flowVersion(id, 2, 'Active')]);
+  const definitions = flows.map(({ id, apiName }) => {
     const active = flowVersion(id, 2, 'Active').id;
     return flowDefinition({ id, apiName, activeVersionId: active, latestVersionId: active });
   });
@@ -163,5 +163,50 @@ describe('FlowRollbackService partial failure', (): void => {
       expect(error).to.have.property('name', 'FlowRollbackFailed');
       expect(error).to.have.property('message').that.contains('Already rolled back: Order_Flow v1');
     }
+  });
+});
+
+describe('FlowRollbackService with Flows activated since the snapshot', (): void => {
+  const added = { id: '300000000000003', apiName: 'Added_Flow' };
+  const all = request({ apiNames: [], deactivateNew: true });
+
+  it('deactivates them after reactivating the captured versions', async (): Promise<void> => {
+    const gateway = orgGateway([added, ...FLOWS]);
+    const result = await new FlowRollbackService(gateway).rollback(snapshot(), all);
+    expect(gateway.updates.map(({ definitionId, versionNumber }) => [definitionId, versionNumber])).to.deep.equal([
+      [FLOWS[0]?.id, 1],
+      [FLOWS[1]?.id, 1],
+      [added.id, null],
+    ]);
+    expect(result.flows.at(-1)).to.deep.equal({
+      flow: 'Added_Flow',
+      previousActiveVersion: 2,
+      activeVersion: null,
+      changed: true,
+    });
+  });
+
+  it('leaves them active unless asked, and changes nothing in a dry run', async (): Promise<void> => {
+    const gateway = orgGateway([added, ...FLOWS]);
+    const service = new FlowRollbackService(gateway);
+    const planned = await service.rollback(snapshot(), { ...all, dryRun: true });
+    expect(planned.flows.map((flow) => flow.flow)).to.deep.equal(['Order_Flow', 'Refund_Flow', 'Added_Flow']);
+    expect(planned.changed).to.equal(false);
+    expect(gateway.updates).to.deep.equal([]);
+    const ordinary = await service.rollback(snapshot(), request({ apiNames: [] }));
+    expect(ordinary.flows).to.have.length(2);
+  });
+
+  it('refuses a snapshot that does not cover every active Flow', async (): Promise<void> => {
+    const partial = snapshot();
+    const latest = snapshot();
+    partial.manifest.selection.apiNames = ['Order_Flow'];
+    latest.manifest.versionSelector = 'latest';
+    const gateway = orgGateway([added, ...FLOWS]);
+    for (const incomplete of [partial, latest]) {
+      // eslint-disable-next-line no-await-in-loop
+      await expectErrorName(new FlowRollbackService(gateway).rollback(incomplete, all), 'FlowRollbackFailed');
+    }
+    expect(gateway.updates).to.deep.equal([]);
   });
 });

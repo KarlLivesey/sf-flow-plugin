@@ -8,13 +8,16 @@ export interface FlowRollbackRequest {
   apiNames: string[];
   targetOrg: string;
   expectedActiveVersion?: number;
+  /** Also deactivate Flows that are active now but were not when the snapshot was taken. */
+  deactivateNew?: boolean;
   dryRun: boolean;
 }
 
 export interface FlowRollbackEntry {
   flow: string;
   previousActiveVersion: number | null;
-  activeVersion: number;
+  /** Null for a Flow deactivated because it was not active when the snapshot was taken. */
+  activeVersion: number | null;
   changed: boolean;
 }
 

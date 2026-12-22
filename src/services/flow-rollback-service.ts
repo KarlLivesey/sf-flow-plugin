@@ -9,11 +9,19 @@ import type { FlowMetadataGateway } from '../types/flow-analysis.js';
 import type { FlowRollbackEntry, FlowRollbackRequest, FlowRollbackResult } from '../types/flow-rollback.js';
 import type { FlowSnapshotEntry, FlowSnapshotResult } from '../types/flow-snapshot.js';
 import type { FlowSource } from '../types/flow-source.js';
-import type { FlowActivationRequest, FlowActivationResult, FlowDefinitionGateway } from '../types/flow.js';
+import type {
+  FlowActivationRequest,
+  FlowActivationResult,
+  FlowDeactivationRequest,
+  FlowDeactivationResult,
+  FlowDefinition,
+  FlowDefinitionGateway,
+} from '../types/flow.js';
 import { canonicalFlowComparisonPair } from '../utils/flow-comparison-canonical.js';
 import { compareFlowMetadata } from '../utils/flow-metadata-diff.js';
 import { noFlowProgress, type FlowProgressReporter } from '../utils/flow-progress.js';
 import { qualifiedFlowName } from '../utils/flow-state.js';
+import { FlowDeactivationService } from './flow-deactivation-service.js';
 import { FlowDefinitionService } from './flow-definition-service.js';
 import { selectDocuments } from './flow-document-service.js';
 
@@ -36,15 +44,24 @@ function assertSameOrg(manifest: FlowSnapshotResult, targetOrg: string): void {
   }
 }
 
+/** A Flow absent from the snapshot was inactive only if the snapshot captured every active Flow. */
+function assertCapturedEveryActiveFlow(manifest: FlowSnapshotResult): void {
+  if (manifest.versionSelector !== 'active' || manifest.selection.apiNames.length > 0) {
+    throw flowRollbackFailed(
+      'The snapshot does not cover every active Flow, so newly activated Flows cannot be identified. Take it with "--flow-version active --skip-inactive" and without "--api-name".'
+    );
+  }
+}
+
 /** Only a version captured as active is evidence of what was running. */
 function selectEntries(
   manifest: FlowSnapshotResult,
-  apiNames: string[]
+  { apiNames, deactivateNew }: FlowRollbackRequest
 ): { entries: FlowSnapshotEntry[]; skipped: string[] } {
   const selected = selectDocuments(manifest.flows, { apiNames });
   const entries = selected.filter((entry) => entry.status === ACTIVE_STATUS);
   const skipped = selected.filter((entry) => entry.status !== ACTIVE_STATUS).map(entryName);
-  if (entries.length === 0 || (apiNames.length > 0 && skipped.length > 0)) {
+  if ((entries.length === 0 && deactivateNew !== true) || (apiNames.length > 0 && skipped.length > 0)) {
     throw flowRollbackFailed(
       `The snapshot does not record an active version for ${
         skipped.length === 0 ? 'any Flow' : skipped.join(', ')
@@ -54,7 +71,7 @@ function selectEntries(
   return { entries, skipped };
 }
 
-function resultEntry(result: FlowActivationResult): FlowRollbackEntry {
+function resultEntry(result: FlowActivationResult | FlowDeactivationResult): FlowRollbackEntry {
   return {
     flow: qualifiedFlowName(result.apiName, result.namespace),
     previousActiveVersion: result.previousActiveVersion,
@@ -63,11 +80,13 @@ function resultEntry(result: FlowActivationResult): FlowRollbackEntry {
   };
 }
 
-function partialFailure(failed: FlowActivationResult, flows: ReadonlyArray<FlowRollbackEntry>, error: unknown): Error {
-  const changed = flows.filter((flow) => flow.changed).map((flow) => `${flow.flow} v${flow.activeVersion}`);
+function partialFailure(failed: string, flows: ReadonlyArray<FlowRollbackEntry>, error: unknown): Error {
+  const changed = flows
+    .filter((flow) => flow.changed)
+    .map((flow) => `${flow.flow} ${flow.activeVersion === null ? 'deactivated' : `v${flow.activeVersion}`}`);
   const reason = error instanceof Error ? ` ${error.message}` : '';
   return flowRollbackFailed(
-    `Could not roll back Flow "${qualifiedFlowName(failed.apiName, failed.namespace)}".${reason} Already rolled back: ${
+    `Could not roll back Flow "${failed}".${reason} Already rolled back: ${
       changed.length === 0 ? 'none' : changed.join(', ')
     }.`,
     error
@@ -75,15 +94,34 @@ function partialFailure(failed: FlowActivationResult, flows: ReadonlyArray<FlowR
 }
 
 interface PlannedRollback {
-  request: FlowActivationRequest;
-  result: FlowActivationResult;
+  entry: FlowRollbackEntry;
+  apply: (progress: FlowProgressReporter) => Promise<FlowActivationResult | FlowDeactivationResult>;
+}
+
+async function applyPlanned(
+  planned: ReadonlyArray<PlannedRollback>,
+  progress: FlowProgressReporter
+): Promise<FlowRollbackEntry[]> {
+  const flows: FlowRollbackEntry[] = [];
+  for (const { entry, apply } of planned) {
+    try {
+      // One Flow at a time, so a failure leaves an exact record of what has changed.
+      // eslint-disable-next-line no-await-in-loop
+      flows.push(resultEntry(await apply(progress)));
+    } catch (error: unknown) {
+      throw partialFailure(entry.flow, flows, error);
+    }
+  }
+  return flows;
 }
 
 export class FlowRollbackService {
   private readonly definitions: FlowDefinitionService;
+  private readonly deactivations: FlowDeactivationService;
 
   public constructor(private readonly gateway: FlowDefinitionGateway & FlowMetadataGateway) {
     this.definitions = new FlowDefinitionService(gateway);
+    this.deactivations = new FlowDeactivationService(gateway);
   }
 
   /** Check every selected Flow before changing any of them, then reactivate one Flow at a time. */
@@ -93,19 +131,12 @@ export class FlowRollbackService {
     progress: FlowProgressReporter = noFlowProgress
   ): Promise<FlowRollbackResult> {
     assertSameOrg(snapshot.manifest, request.targetOrg);
-    const { entries, skipped } = selectEntries(snapshot.manifest, request.apiNames);
+    const { entries, skipped } = selectEntries(snapshot.manifest, request);
     if (request.expectedActiveVersion !== undefined && entries.length !== 1) {
       throw flowRollbackFailed('An expected active version applies to one Flow. Select a single Flow to use it.');
     }
-    const planned: PlannedRollback[] = [];
-    for (const entry of entries) {
-      // Sequential checks keep progress readable and stop at the first Flow that cannot be rolled back.
-      // eslint-disable-next-line no-await-in-loop
-      planned.push(await this.plan(snapshot, { entry, request }, progress));
-    }
-    const flows = request.dryRun
-      ? planned.map(({ result }) => resultEntry(result))
-      : await this.apply(planned, progress);
+    const planned = await this.planAll(snapshot, { entries, request }, progress);
+    const flows = request.dryRun ? planned.map(({ entry }) => entry) : await applyPlanned(planned, progress);
     return {
       targetOrg: request.targetOrg,
       snapshotCreatedAt: snapshot.manifest.createdAt,
@@ -114,6 +145,26 @@ export class FlowRollbackService {
       flows,
       skipped,
     };
+  }
+
+  private async planAll(
+    snapshot: FlowRollbackSnapshot,
+    { entries, request }: { entries: ReadonlyArray<FlowSnapshotEntry>; request: FlowRollbackRequest },
+    progress: FlowProgressReporter
+  ): Promise<PlannedRollback[]> {
+    const activated = request.deactivateNew === true ? await this.findNewlyActive(snapshot.manifest) : [];
+    const planned: PlannedRollback[] = [];
+    // Sequential checks keep progress readable and stop at the first Flow that cannot be rolled back.
+    for (const entry of entries) {
+      // eslint-disable-next-line no-await-in-loop
+      planned.push(await this.plan(snapshot, { entry, request }, progress));
+    }
+    // Deactivations come last, once the restored versions no longer call the Flows being turned off.
+    for (const definition of activated) {
+      // eslint-disable-next-line no-await-in-loop
+      planned.push(await this.planDeactivation(definition, request, progress));
+    }
+    return planned;
   }
 
   private async plan(
@@ -131,7 +182,47 @@ export class FlowRollbackService {
     };
     const result = await this.definitions.activate(activation, progress);
     await this.assertUnchanged(snapshot, { entry, definitionId: result.definitionId }, progress);
-    return { request: activation, result };
+    const expected = result.previousActiveVersion;
+    return {
+      entry: resultEntry(result),
+      apply: async (reporter) =>
+        this.definitions.activate(
+          { ...activation, dryRun: false, ...(expected === null ? {} : { expectedActiveVersion: expected }) },
+          reporter
+        ),
+    };
+  }
+
+  private async findNewlyActive(manifest: FlowSnapshotResult): Promise<FlowDefinition[]> {
+    assertCapturedEveryActiveFlow(manifest);
+    const captured = new Set(manifest.flows.map(entryName));
+    const { namespace } = manifest.selection;
+    return selectDocuments(await this.gateway.findAllDefinitions(), {
+      apiNames: [],
+      namespace: namespace ?? undefined,
+    }).filter(
+      (definition) =>
+        definition.activeVersionId !== null &&
+        !captured.has(qualifiedFlowName(definition.apiName, definition.namespace))
+    );
+  }
+
+  private async planDeactivation(
+    { apiName, namespace }: FlowDefinition,
+    { targetOrg }: FlowRollbackRequest,
+    progress: FlowProgressReporter
+  ): Promise<PlannedRollback> {
+    const deactivation: FlowDeactivationRequest = { apiName, namespace, targetOrg, dryRun: true };
+    const result = await this.deactivations.deactivate(deactivation, progress);
+    const expected = result.previousActiveVersion;
+    return {
+      entry: resultEntry(result),
+      apply: async (reporter) =>
+        this.deactivations.deactivate(
+          { ...deactivation, dryRun: false, ...(expected === null ? {} : { expectedActiveVersion: expected }) },
+          reporter
+        ),
+    };
   }
 
   /** An inactive version can be edited in place, so the number alone does not prove it is what used to run. */
@@ -168,27 +259,5 @@ export class FlowRollbackService {
     }
     const pair = await canonicalFlowComparisonPair(source.metadata, await this.gateway.getVersionMetadata(version.id));
     return compareFlowMetadata(pair.from, pair.to, { ignoreEndElements: true }).length;
-  }
-
-  private async apply(
-    planned: ReadonlyArray<PlannedRollback>,
-    progress: FlowProgressReporter
-  ): Promise<FlowRollbackEntry[]> {
-    const flows: FlowRollbackEntry[] = [];
-    for (const { request, result } of planned) {
-      const expected = result.previousActiveVersion;
-      try {
-        // One Flow at a time, so a failure leaves an exact record of what has changed.
-        // eslint-disable-next-line no-await-in-loop
-        const applied = await this.definitions.activate(
-          { ...request, dryRun: false, ...(expected === null ? {} : { expectedActiveVersion: expected }) },
-          progress
-        );
-        flows.push(resultEntry(applied));
-      } catch (error: unknown) {
-        throw partialFailure(result, flows, error);
-      }
-    }
-    return flows;
   }
 }

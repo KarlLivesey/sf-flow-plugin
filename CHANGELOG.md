@@ -10,9 +10,10 @@ All notable user-visible changes to this project will be documented in this file
 - API 68.0 End elements in Flow descriptions, graphs, explanations, searches and element-scoped comparisons. Structural metrics exclude them.
 - `sf flow run-mode` lists Flows that run in system context. `sf flow compare` reports run-mode changes.
 - `sf flow coverage` shows active Flows and paths that no Apex or Flow test ran, with a `--min-coverage` threshold.
-- `sf flow rollback` reactivates the versions that a snapshot recorded as active.
+- `sf flow rollback` reactivates the versions that a snapshot recorded as active. `--deactivate-new` also turns off Flows activated since.
 - `sf flow impact` lists every Flow affected by a field or Apex class, including parent Flows.
 - `sf flow trigger-order` shows the order in which record-triggered Flows run on an object, and where that order is undecided.
+- `sf flow report` writes a Markdown summary of the Flow changes on a branch, for pull requests.
 - `sf flow snapshot --skip-inactive` captures every active Flow in an org that also has inactive ones.
 - `--ignore-end-elements` for `sf flow compare` and `sf flow drift` hides changes caused only by re-saving a Flow for API 68.0.
 
