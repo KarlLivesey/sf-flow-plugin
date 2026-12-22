@@ -99,6 +99,13 @@ describe('FlowCoverageService', (): void => {
     ]);
   });
 
+  it('matches Apex coverage, where Salesforce lower-cases element names', async (): Promise<void> => {
+    const coverage = new FakeCoverageGateway([record('one')], { one: ['check_status', 'send_email'] });
+    const [flow] = (await measure(coverage)).flows;
+    expect(flow).to.deep.include({ coveredElements: 2, coverage: 50 });
+    expect(flow?.uncoveredElements).to.have.members(['Log_Rejection', 'Notify']);
+  });
+
   it('reports Flows without tests, and leaves out screen and inactive Flows', async (): Promise<void> => {
     const result = await measure(new FakeCoverageGateway([], {}));
     expect(result).to.include({ flowsMeasured: 1, flowsWithoutTests: 1, flowsBelowMinimum: 0 });

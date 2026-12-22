@@ -31,11 +31,18 @@ export interface FlowCoverageRequest {
 
 interface MeasuredCoverage {
   records: ReadonlyArray<FlowCoverageRecord>;
+  /** Names of covered elements, in any letter case. */
   elements: ReadonlySet<string>;
 }
 
 function coverageRatio(covered: number, total: number, tests: number): number {
   return total === 0 ? Number(tests > 0) : covered / total;
+}
+
+/** Salesforce lower-cases element names in Apex coverage but not in Flow test coverage. */
+function uncoveredNames(names: ReadonlyArray<string>, covered: ReadonlySet<string>): Set<string> {
+  const coveredKeys = new Set([...covered].map((name) => name.toLowerCase()));
+  return new Set(names.filter((name) => !coveredKeys.has(name.toLowerCase())));
 }
 
 export function measureFlowCoverage(
@@ -46,7 +53,7 @@ export function measureFlowCoverage(
   const measurable = description.elements
     .filter((element) => !UNMEASURED_ELEMENT_TYPES.has(element.type))
     .map((element) => element.name);
-  const uncovered = new Set(measurable.filter((name) => !elements.has(name)));
+  const uncovered = uncoveredNames(measurable, elements);
   const current = records.filter((record) => !record.stale);
   const covered = measurable.length - uncovered.size;
   const ratio = coverageRatio(covered, measurable.length, current.length);

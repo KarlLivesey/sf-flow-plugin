@@ -26,6 +26,11 @@ All notable user-visible changes to this project will be documented in this file
 - `sf flow prune` and `sf flow delete-version` report interviews that would stop Salesforce deleting a version, and refuse to start while they remain.
 - `sf flow activate --flow-version` accepts any version except one saved with errors, including inactive versions that a newer one replaced.
 
+### Fixed
+
+- `sf flow debug`, `sf flow run --rollback` and `sf flow benchmark` failed on every run, because Salesforce's reply and debug log use forms that the plugin did not recognise.
+- `sf flow benchmark` no longer requires `--raw-log-dir` when `--exclude-warmup-logs` is not used.
+
 ## 1.7.1 - 2026-12-21
 
 ### Changed

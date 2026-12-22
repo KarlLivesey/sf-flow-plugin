@@ -10,7 +10,7 @@ The package is implemented in strict TypeScript using the current Salesforce ext
 ## Requirements
 
 - Node.js 22.19 or later.
-- A current Salesforce CLI installation. Orgs authorised with DPoP-bound tokens (`sf org login web --dpop`) are supported.
+- A current Salesforce CLI installation. Orgs authorised with DPoP-bound tokens are supported; `sf org login web --dpop` needs Salesforce CLI 2.163 or later.
 - An authenticated Salesforce org with Flow Tooling API read access for commands that read org metadata.
 - Salesforce Code Analyzer 5.17.0 or later, and any dependencies it requires, for linting. `sf flow lint` and
   `sf flow check` stop with `FlowCodeAnalyzerOutdated` on earlier versions, which can skip Flows that contain API 68.0

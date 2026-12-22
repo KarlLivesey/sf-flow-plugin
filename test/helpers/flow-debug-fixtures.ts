@@ -14,6 +14,11 @@ export const debugVersionId = '301000000000001';
 export const correlationId = '12345678-1234-1234-1234-123456789abc';
 export const interviewId = '451708570adb72f82d7b3d6a362c16b7611327e-1b08';
 
+/** Salesforce escapes vertical bars inside a System.debug message. */
+function marker(payload: string): string {
+  return `SF_FLOW_PLUGIN_DEBUG|${correlationId}|${payload}`.replaceAll('|', '&#124;');
+}
+
 export function debugLog(options: { error?: boolean } = {}): string {
   const output = Buffer.from(JSON.stringify({ discount: 10, secretToken: 'output-secret' }), 'utf8').toString('base64');
   const encodedError = Buffer.from(
@@ -22,16 +27,16 @@ export function debugLog(options: { error?: boolean } = {}): string {
   ).toString('base64');
   return [
     '65.0 APEX_CODE,DEBUG;WORKFLOW,FINER',
-    `10:00:00.0 (1)|USER_DEBUG|[1]|ERROR|SF_FLOW_PLUGIN_DEBUG|${correlationId}|BEGIN`,
+    `10:00:00.0 (1)|USER_DEBUG|[1]|ERROR|${marker('BEGIN')}`,
     `10:00:00.1 (2)|FLOW_START_INTERVIEW_BEGIN|${interviewId}|Calculate Discount`,
     `10:00:00.2 (3)|FLOW_ELEMENT_BEGIN|${interviewId}|FlowAssignment|Set_Discount`,
     `10:00:00.3 (4)|FLOW_VALUE_ASSIGNMENT|${interviewId}|discount|10`,
     `10:00:00.4 (5)|FLOW_ELEMENT_END|${interviewId}|FlowAssignment|Set_Discount`,
     options.error === true
-      ? `10:00:00.5 (6)|USER_DEBUG|[1]|ERROR|SF_FLOW_PLUGIN_DEBUG|${correlationId}|ERROR|${encodedError}`
-      : `10:00:00.5 (6)|USER_DEBUG|[1]|ERROR|SF_FLOW_PLUGIN_DEBUG|${correlationId}|OUTPUT|0|${output}`,
-    `10:00:00.6 (7)|USER_DEBUG|[1]|ERROR|SF_FLOW_PLUGIN_DEBUG|${correlationId}|ROLLBACK`,
-    `10:00:00.7 (8)|USER_DEBUG|[1]|ERROR|SF_FLOW_PLUGIN_DEBUG|${correlationId}|END`,
+      ? `10:00:00.5 (6)|USER_DEBUG|[1]|ERROR|${marker(`ERROR|${encodedError}`)}`
+      : `10:00:00.5 (6)|USER_DEBUG|[1]|ERROR|${marker(`OUTPUT|0|${output}`)}`,
+    `10:00:00.6 (7)|USER_DEBUG|[1]|ERROR|${marker('ROLLBACK')}`,
+    `10:00:00.7 (8)|USER_DEBUG|[1]|ERROR|${marker('END')}`,
   ].join('\n');
 }
 

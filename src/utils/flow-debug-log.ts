@@ -35,6 +35,8 @@ const markerErrorSchema = z.object({
   message: z.string(),
 });
 const outputSchema = z.record(z.string(), z.json());
+/** How Salesforce writes a vertical bar inside a System.debug message, because bars separate log fields. */
+const ESCAPED_SEPARATOR = '&#124;';
 const SAFE_DETAIL_EVENTS = new Set(['FLOW_ELEMENT_BEGIN', 'FLOW_ELEMENT_END', 'FLOW_START_INTERVIEW_BEGIN']);
 
 function parseLine(line: string): ParsedLogLine | null {
@@ -122,9 +124,10 @@ class FlowDebugLogParser {
   }
 
   private accept(line: string): void {
-    const markerIndex = line.indexOf(this.marker);
+    const readable = line.replaceAll(ESCAPED_SEPARATOR, '|');
+    const markerIndex = readable.indexOf(this.marker);
     if (markerIndex >= 0) {
-      this.acceptMarker(line.slice(markerIndex + this.marker.length));
+      this.acceptMarker(readable.slice(markerIndex + this.marker.length));
       return;
     }
     this.acceptEvent(line);
