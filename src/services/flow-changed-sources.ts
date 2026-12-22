@@ -4,12 +4,23 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
+import { execFile } from 'node:child_process';
+import { basename, relative, resolve, sep } from 'node:path';
+import { promisify } from 'node:util';
+
 import { flowSourceInvalid } from '../errors/flow-errors.js';
 import { calledFlowName } from '../utils/flow-callers.js';
+import { flowGitEnvironment } from '../utils/flow-git-environment.js';
 import type { FlowSource } from '../types/flow-source.js';
 import { qualifiedFlowName } from '../utils/flow-state.js';
-import { changedFlowFiles, resolveGitCommit } from './flow-git-changes.js';
 import type { FlowSourceDirectory } from './flow-source-directory-service.js';
+
+const execute = promisify(execFile);
+
+function withinDirectory(directory: string, file: string): boolean {
+  const relativeFile = relative(directory, file);
+  return relativeFile !== '..' && !relativeFile.startsWith(`..${sep}`) && !relativeFile.startsWith(sep);
+}
 
 function addCallers(sources: FlowSource[], selectedNames: Set<string>): void {
   let changed = true;
@@ -47,9 +58,26 @@ async function selectChanged(
   directory: FlowSourceDirectory,
   selection: { changedSince?: string; includeCallers?: boolean }
 ): Promise<FlowSource[]> {
-  const revision = await resolveGitCommit(directory.directory, selection.changedSince ?? '');
-  const { files } = await changedFlowFiles(directory.directory, revision);
-  const names = new Set(files.map((file) => file.name));
+  const options = { cwd: directory.directory, env: flowGitEnvironment(), maxBuffer: 64 * 1024 * 1024 };
+  const root = (await execute('git', ['rev-parse', '--show-toplevel'], options)).stdout.trim();
+  const revision = (
+    await execute(
+      'git',
+      ['rev-parse', '--verify', '--end-of-options', `${selection.changedSince ?? ''}^{commit}`],
+      options
+    )
+  ).stdout.trim();
+  const diff = await execute(
+    'git',
+    ['diff', '--no-ext-diff', '--no-textconv', '--no-relative', '--name-only', '--no-renames', '-z', revision, '--'],
+    options
+  );
+  const files = diff.stdout
+    .split('\0')
+    .filter((file) => file.endsWith('.flow-meta.xml'))
+    .map((file) => resolve(root, file))
+    .filter((file) => withinDirectory(directory.directory, file));
+  const names = new Set(files.map((file) => basename(file, '.flow-meta.xml')));
   if (selection.includeCallers === true) {
     addCallers(directory.sources, names);
   }

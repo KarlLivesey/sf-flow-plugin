@@ -72,7 +72,6 @@ New inspection commands also support local XML where applicable:
 | `sf flow run-mode`      | List Flows that run in system context.                             |
 | `sf flow trigger-order` | Show which Flows run on an object, and in what order.              |
 | `sf flow coverage`      | Show active Flows and paths that have no tests.                    |
-| `sf flow report`        | Summarise the Flow changes on a branch for a pull request.         |
 
 ```bash
 sf flow search --source-dir force-app/main/default/flows --query Account --kind object
@@ -1237,40 +1236,6 @@ sf flow audit --type AutoLaunchedFlow --namespace example
 ```
 
 `--max-inactive-versions` defaults to `0` and applies to the combined Draft and Obsolete count. `--older-than` counts only inactive versions last modified before the age cutoff. These thresholds affect inactive-version findings; missing or behind active-version findings remain independent.
-
-## `sf flow report`
-
-```bash
-sf flow report --source-dir force-app/main/default/flows --base origin/main
-sf flow report --source-dir force-app/main/default/flows --base origin/main --output-file flow-report.md --fail-on error
-sf flow report --source-dir force-app/main/default/flows --base origin/main --no-lint
-```
-
-Write a Markdown summary of the Flow changes on a branch. It works from local files, so no org is needed. The report covers:
-
-- **Needs attention:** removed Flows that others still depend on, changed inputs or outputs, Flows that now run in a
-  different context, new Flows that run in system context, and trigger order that is undecided.
-- **Changed Flows:** each added, changed or removed Flow, the elements and settings that changed, and how many Flows call it.
-- **Trigger order:** where added or re-triggered Flows run among the others on the same object.
-- **Findings:** lint results for added and changed Flows, and missing subflows in those Flows and their parents.
-
-The branch is compared with its merge base, the commit where it left `--base`, so later work on the base branch is not
-reported. Tracked files are compared as they are on disk; untracked files are left out until added to Git. Canvas
-positions and End elements are ignored. Parents and trigger order cover only the Flows in `--source-dir`.
-
-Lint findings include any that a changed Flow already had. Findings do not affect the exit status unless `--fail-on` is
-used, and the report is written first either way. Long lists are cut short to fit a GitHub comment; `--json` has them all.
-
-In GitHub Actions, check out the full history so that Git can find the merge base:
-
-```yaml
-- uses: actions/checkout@v7
-  with:
-    fetch-depth: 0
-- run: |
-    sf flow report --source-dir force-app/main/default/flows --base origin/main --no-prompt --output-file flow-report.md
-    cat flow-report.md >> "$GITHUB_STEP_SUMMARY"
-```
 
 ## `sf flow run-mode`
 

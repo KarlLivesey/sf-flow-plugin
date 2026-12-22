@@ -182,10 +182,6 @@ Measuring Flow test coverage
 
 Finding affected Flows
 
-# actions.report
-
-Reporting Flow changes
-
 # actions.rollback
 
 Rolling back Flows
