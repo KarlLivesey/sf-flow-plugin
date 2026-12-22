@@ -177,7 +177,8 @@ export function flowDefinition(fixture: FlowDefinitionFixture): FlowDefinition {
 
 export function flowVersion(definitionId: string, versionNumber: number, status: string): FlowVersion {
   return {
-    id: `301${definitionId.slice(3, 14)}${String(versionNumber).padStart(4, '0')}`,
+    // A 15-character ID, because the last three of an 18-character ID only repeat its letter case.
+    id: `301${definitionId.slice(7, 15)}${String(versionNumber).padStart(4, '0')}`,
     definitionId,
     versionNumber,
     status,

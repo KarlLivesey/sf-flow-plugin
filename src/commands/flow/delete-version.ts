@@ -9,6 +9,7 @@ import type { Org } from '@salesforce/core';
 import { Flags, SfCommand } from '@salesforce/sf-plugins-core';
 
 import { FlowDeleteVersionService } from '../../services/flow-delete-version-service.js';
+import { RestFlowInterviewGateway } from '../../services/rest-flow-interview-gateway.js';
 import { ToolingFlowDefinitionGateway } from '../../services/tooling-flow-definition-gateway.js';
 import type { FlowDeleteVersionRequest, FlowDeleteVersionResult } from '../../types/flow-deletion.js';
 import { createFlowCommandContext, createNamedFlowRequest, validateNamedFlowFlags } from '../../utils/flow-command.js';
@@ -85,7 +86,10 @@ export default class FlowDeleteVersion extends SfCommand<FlowDeleteVersionResult
     const flags = await this.parseFlags();
     validateNamedFlowFlags(flags);
     const context = createFlowCommandContext(flags);
-    const service = new FlowDeleteVersionService(new ToolingFlowDefinitionGateway(context.connection));
+    const service = new FlowDeleteVersionService(
+      new ToolingFlowDefinitionGateway(context.connection),
+      new RestFlowInterviewGateway(context.connection)
+    );
     const result = await withFlowProgress(this.spinner, 'delete-version', async (progress) =>
       service.deleteVersion(createRequest(flags, context), progress)
     );
@@ -103,6 +107,11 @@ export default class FlowDeleteVersion extends SfCommand<FlowDeleteVersionResult
       return;
     }
     const name = qualifiedFlowName(result.apiName, result.namespace);
+    if (result.dryRun && result.blockingInterviews === null) {
+      this.warn(messages.getMessage('warnings.interviews-unknown'));
+    } else if (result.dryRun && result.blockingInterviews !== 0) {
+      this.warn(messages.getMessage('warnings.interviews', [result.blockingInterviews]));
+    }
     this.log(messages.getMessage(result.dryRun ? 'info.dry-run' : 'info.deleted', [name, result.plan.versionNumber]));
   }
 }

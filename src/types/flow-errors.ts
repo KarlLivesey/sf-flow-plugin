@@ -41,6 +41,8 @@ export type FlowErrorCode =
   | 'FlowCheckFailed'
   | 'FlowCoverageFailed'
   | 'FlowBundleFailed'
+  | 'FlowInterviewsFailed'
+  | 'FlowDeleteInterviewsFailed'
   | 'FlowInputInvalid'
   | 'FlowInvocationFailed'
   | 'FlowInvocationPermissionDenied'

@@ -57,6 +57,10 @@
         "plan": {
           "$ref": "#/definitions/FlowDeleteVersionPlan"
         },
+        "blockingInterviews": {
+          "type": ["number", "null"],
+          "description": "Interviews that stop Salesforce deleting this version. Null when they were not or could not be checked."
+        },
         "changed": {
           "type": "boolean"
         },
@@ -76,6 +80,7 @@
         "expectedActiveVersion",
         "expectedLatestVersion",
         "plan",
+        "blockingInterviews",
         "changed",
         "dryRun",
         "targetOrg"

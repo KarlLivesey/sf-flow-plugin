@@ -122,7 +122,7 @@ describe('FlowBundleService traversal completeness', (): void => {
 
   it('refuses a bundle with a missing referenced subflow', async (): Promise<void> => {
     const gateway = nestedFlowGateway();
-    gateway.metadata.set('301000000000000001', subflowMetadata('Missing_Flow'));
+    gateway.metadata.set('301000000010001', subflowMetadata('Missing_Flow'));
     await expectErrorName(new FlowBundleService(gateway).bundle(request()), 'FlowBundleFailed');
   });
 

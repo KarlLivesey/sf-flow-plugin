@@ -10,12 +10,9 @@ import { z } from 'zod';
 import { flowCoverageFailed } from '../errors/flow-release-errors.js';
 import { salesforceIdSchema } from '../schemas/flow.js';
 import type { FlowCoverageGateway, FlowCoverageRecord } from '../types/flow-coverage.js';
-import { boundedMap } from '../utils/bounded-map.js';
-import { parseSalesforceValue, queryAllTooling } from './tooling-query.js';
+import { parseSalesforceValue, queryAllTooling, queryByIds } from './tooling-query.js';
 
 const COVERAGE_OBJECT = 'FlowTestCoverage';
-const IDS_PER_QUERY = 100;
-const QUERY_CONCURRENCY = 4;
 
 const describeSchema = z.object({ fields: z.array(z.object({ name: z.string() })) });
 
@@ -29,17 +26,6 @@ const coverageSchema = z.object({
 });
 
 const elementSchema = z.object({ FlowVersionId: salesforceIdSchema, ElementName: z.string().min(1) });
-
-function idList(ids: ReadonlyArray<string>): string {
-  return ids.map((id) => `'${parseSalesforceValue(salesforceIdSchema, id, 'record ID')}'`).join(', ');
-}
-
-function chunks(ids: ReadonlyArray<string>): string[][] {
-  const unique = [...new Set(ids)];
-  return Array.from({ length: Math.ceil(unique.length / IDS_PER_QUERY) }, (_, index) =>
-    unique.slice(index * IDS_PER_QUERY, (index + 1) * IDS_PER_QUERY)
-  );
-}
 
 function parseCoverage(value: unknown): FlowCoverageRecord {
   const external = parseSalesforceValue(coverageSchema, value, 'FlowTestCoverage record');
@@ -97,9 +83,6 @@ export class ToolingFlowCoverageGateway implements FlowCoverageGateway {
   }
 
   private async queryByIds(ids: ReadonlyArray<string>, soql: (ids: string) => string): Promise<unknown[]> {
-    const pages = await boundedMap(chunks(ids), QUERY_CONCURRENCY, async (chunk) =>
-      queryAllTooling(this.connection, soql(idList(chunk)))
-    );
-    return pages.flat();
+    return queryByIds(this.connection, ids, { run: queryAllTooling, soql });
   }
 }

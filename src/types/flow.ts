@@ -4,6 +4,8 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
+import type { FlowInterviewBlocker } from './flow-interview.js';
+
 export type FlowVersionNumber = number;
 export type FlowVersionSelector = 'latest' | FlowVersionNumber;
 export type FlowPruneOrder = 'created' | 'modified';
@@ -118,6 +120,10 @@ export interface FlowDefinitionGateway {
   deleteVersion(versionId: string): Promise<void>;
 }
 
+export interface FlowApiVersionGateway {
+  findApiVersions(versionIds: ReadonlyArray<string>): Promise<ReadonlyMap<string, number | null>>;
+}
+
 export interface FlowDefinitionService {
   planActivation(request: FlowActivationRequest): Promise<FlowActivationPlan>;
   activate(request: FlowActivationRequest): Promise<FlowActivationResult>;
@@ -184,6 +190,7 @@ export interface FlowDeactivationResult {
 export type FlowAuditIssueCode =
   | 'ActiveVersionBehindLatest'
   | 'NoActiveVersion'
+  | 'ApiVersionBelowMinimum'
   | 'DraftVersionsPresent'
   | 'ObsoleteVersionsPresent';
 
@@ -195,6 +202,8 @@ export interface FlowAuditEntry {
   latestVersion: FlowVersionNumber | null;
   draftVersions: number;
   obsoleteVersions: number;
+  /** API version of the active version, or the latest when none is active. Null when Salesforce has none recorded. */
+  apiVersion?: number | null;
   issues: FlowAuditIssueCode[];
 }
 
@@ -203,6 +212,7 @@ export interface FlowAuditResult {
   definitionsScanned: number;
   flowsWithIssues: number;
   maxInactiveVersions: number;
+  minApiVersion: number | null;
   olderThanDays: number | null;
   types: string[];
   namespace: string | null;
@@ -215,6 +225,9 @@ export interface FlowAuditRequest {
   types: string[];
   namespace?: string;
   maxInactiveVersions: number;
+  minApiVersion?: number;
+  /** Report only these issues. */
+  issues?: FlowAuditIssueCode[];
   olderThanDays?: number;
 }
 
@@ -255,6 +268,8 @@ export interface FlowPruneResult {
   plannedDeletions: FlowPruneVersion[];
   deletedVersions: FlowPruneVersion[];
   skippedVersions: FlowPruneVersion[];
+  /** Planned versions that still have interviews. Null when interviews were not or could not be checked. */
+  blockedVersions: FlowInterviewBlocker[] | null;
   changed: boolean;
   dryRun: boolean;
   targetOrg: string;

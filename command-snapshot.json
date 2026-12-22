@@ -28,8 +28,10 @@
       "api-version",
       "fail-on-findings",
       "flags-dir",
+      "issue",
       "json",
       "max-inactive-versions",
+      "min-api-version",
       "namespace",
       "older-than",
       "target-org",
@@ -207,6 +209,26 @@
   },
   {
     "alias": [],
+    "command": "flow:delete-interviews",
+    "flagAliases": [],
+    "flagChars": ["i", "n", "o"],
+    "flags": [
+      "api-name",
+      "api-version",
+      "dry-run",
+      "flags-dir",
+      "flow-version",
+      "interview-id",
+      "json",
+      "namespace",
+      "older-than",
+      "status",
+      "target-org"
+    ],
+    "plugin": "sf-flow-plugin"
+  },
+  {
+    "alias": [],
     "command": "flow:delete-version",
     "flagAliases": [],
     "flagChars": ["n", "o"],
@@ -372,6 +394,25 @@
       "flow-version",
       "json",
       "source-dir",
+      "target-org"
+    ],
+    "plugin": "sf-flow-plugin"
+  },
+  {
+    "alias": [],
+    "command": "flow:interviews",
+    "flagAliases": [],
+    "flagChars": ["n", "o"],
+    "flags": [
+      "api-name",
+      "api-version",
+      "details",
+      "flags-dir",
+      "flow-version",
+      "json",
+      "namespace",
+      "older-than",
+      "status",
       "target-org"
     ],
     "plugin": "sf-flow-plugin"

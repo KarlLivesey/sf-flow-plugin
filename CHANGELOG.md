@@ -14,12 +14,16 @@ All notable user-visible changes to this project will be documented in this file
 - `sf flow impact` lists every Flow affected by a field or Apex class, including parent Flows.
 - `sf flow trigger-order` shows the order in which record-triggered Flows run on an object, and where that order is undecided.
 - `sf flow snapshot --skip-inactive` captures every active Flow in an org that also has inactive ones.
+- `sf flow interviews` shows which Flow versions still have paused or failed interviews.
+- `sf flow delete-interviews` deletes them, as a dry run by default. It skips the active version and running interviews unless you name them.
+- `sf flow audit --min-api-version` reports Flows on an older API version, and `--issue` limits the audit to chosen findings.
 - `--ignore-end-elements` for `sf flow compare` and `sf flow drift` hides changes caused only by re-saving a Flow for API 68.0.
 
 ### Changed
 
 - Updated to `@salesforce/core` 9, `@salesforce/sf-plugins-core` 13 and `@oclif/core` 5.
 - `sf flow lint` and `sf flow check` require Salesforce Code Analyzer 5.17.0 or later when linting. Earlier versions can skip Flows with End elements and still pass.
+- `sf flow prune` and `sf flow delete-version` report interviews that would stop Salesforce deleting a version, and refuse to start while they remain.
 - `sf flow activate --flow-version` accepts any version except one saved with errors, including inactive versions that a newer one replaced.
 
 ## 1.7.1 - 2026-12-21

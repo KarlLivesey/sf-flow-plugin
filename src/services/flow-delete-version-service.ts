@@ -17,6 +17,8 @@ import type {
 } from '../types/flow-deletion.js';
 import type { FlowDefinition, FlowDefinitionGateway, FlowDefinitionLookup, FlowVersion } from '../types/flow.js';
 import { assertExpectedActiveVersion, assertExpectedLatestVersion } from '../utils/flow-concurrency.js';
+import type { FlowInterviewGateway } from '../types/flow-interview.js';
+import { findInterviewBlockers, interviewBlockerMessage } from '../utils/flow-interview-blockers.js';
 import { noFlowProgress, type FlowProgressReporter, withFlowProgressStage } from '../utils/flow-progress.js';
 import { qualifiedFlowName, resolveVersionNumber, selectFlowDefinition } from '../utils/flow-state.js';
 
@@ -56,7 +58,10 @@ function assertGuards(context: DeletionContext): void {
   }
 }
 
-function createResult(context: DeletionContext, changed: boolean): FlowDeleteVersionResult {
+function createResult(
+  context: DeletionContext,
+  { changed, blockingInterviews }: Pick<FlowDeleteVersionResult, 'changed' | 'blockingInterviews'>
+): FlowDeleteVersionResult {
   const numbers = versionNumbers(context.state);
   const plan: FlowDeleteVersionPlan = {
     action: 'delete-version',
@@ -75,6 +80,7 @@ function createResult(context: DeletionContext, changed: boolean): FlowDeleteVer
     expectedActiveVersion: context.request.expectedActiveVersion ?? null,
     expectedLatestVersion: context.request.expectedLatestVersion ?? null,
     plan,
+    blockingInterviews,
     changed,
     dryRun: context.request.dryRun,
     targetOrg: context.request.targetOrg,
@@ -91,7 +97,10 @@ function validateRequest(request: FlowDeleteVersionRequest): void {
 }
 
 export class FlowDeleteVersionService {
-  public constructor(private readonly gateway: FlowDefinitionGateway) {}
+  public constructor(
+    private readonly gateway: FlowDefinitionGateway,
+    private readonly interviews?: FlowInterviewGateway
+  ) {}
 
   public async deleteVersion(
     request: FlowDeleteVersionRequest,
@@ -101,13 +110,31 @@ export class FlowDeleteVersionService {
     const context = await this.getContext(request, progress);
     assertGuards(context);
     await this.checkPermission(context, progress);
+    const blockingInterviews = await this.countBlockingInterviews(context);
     if (request.dryRun) {
-      return createResult(context, false);
+      return createResult(context, { changed: false, blockingInterviews });
     }
+    const current = await this.deleteCurrent(request, progress);
+    return createResult(current, { changed: true, blockingInterviews });
+  }
+
+  private async deleteCurrent(
+    request: FlowDeleteVersionRequest,
+    progress: FlowProgressReporter
+  ): Promise<DeletionContext> {
     const current = await this.getContext(request, progress);
     assertGuards(current);
     await this.deleteAndVerify(current, progress);
-    return createResult(current, true);
+    return current;
+  }
+
+  /** Interviews are only reported in a dry run, but they stop a real deletion before it starts. */
+  private async countBlockingInterviews({ request, selected }: DeletionContext): Promise<number | null> {
+    const blockers = await findInterviewBlockers(this.interviews, [selected]);
+    if (!request.dryRun && blockers !== null && blockers.length > 0) {
+      throw flowDeleteVersionFailed(interviewBlockerMessage(request.apiName, blockers));
+    }
+    return blockers === null ? null : blockers[0]?.interviews ?? 0;
   }
 
   private async getContext(

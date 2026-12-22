@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$ref": "#/definitions/FlowInterviewsResult",
+  "definitions": {
+    "FlowInterviewsResult": {
+      "type": "object",
+      "properties": {
+        "targetOrg": {
+          "type": "string"
+        },
+        "total": {
+          "type": "number"
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FlowInterviewVersion"
+          }
+        },
+        "interviews": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FlowInterviewEntry"
+          }
+        }
+      },
+      "required": ["targetOrg", "total", "versions", "interviews"],
+      "additionalProperties": false
+    },
+    "FlowInterviewVersion": {
+      "type": "object",
+      "properties": {
+        "flow": {
+          "type": ["string", "null"]
+        },
+        "versionNumber": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FlowVersionNumber"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "versionStatus": {
+          "type": ["string", "null"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "interviews": {
+          "type": "number"
+        },
+        "paused": {
+          "type": "number"
+        },
+        "failed": {
+          "type": "number"
+        },
+        "oldestDate": {
+          "type": "string",
+          "description": "When the interview that has waited longest last changed."
+        }
+      },
+      "required": ["flow", "versionNumber", "versionStatus", "active", "interviews", "paused", "failed", "oldestDate"],
+      "additionalProperties": false
+    },
+    "FlowVersionNumber": {
+      "type": "number"
+    },
+    "FlowInterviewEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "label": {
+          "type": ["string", "null"]
+        },
+        "currentElement": {
+          "type": ["string", "null"]
+        },
+        "pauseReason": {
+          "type": ["string", "null"]
+        },
+        "owner": {
+          "type": ["string", "null"]
+        },
+        "createdDate": {
+          "type": "string"
+        },
+        "lastModifiedDate": {
+          "type": "string"
+        },
+        "flow": {
+          "type": ["string", "null"],
+          "description": "Qualified Flow name, or null when the interview's Flow version could not be read."
+        },
+        "versionNumber": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FlowVersionNumber"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "versionStatus": {
+          "type": ["string", "null"]
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the interview runs on the version that is active now."
+        }
+      },
+      "required": [
+        "active",
+        "createdDate",
+        "currentElement",
+        "flow",
+        "id",
+        "label",
+        "lastModifiedDate",
+        "owner",
+        "pauseReason",
+        "status",
+        "versionNumber",
+        "versionStatus"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

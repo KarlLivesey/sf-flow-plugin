@@ -9,6 +9,7 @@ import { expect } from 'chai';
 import { FlowPruneService } from '../../src/services/flow-prune-service.js';
 import type { FlowPruneRequest, FlowVersion } from '../../src/types/flow.js';
 import { expectErrorName, FakeFlowGateway, flowDefinition, flowVersion } from '../helpers/fake-flow-gateway.js';
+import { FakeInterviewGateway, interview } from '../helpers/fake-interview-gateway.js';
 
 const definitionId = '300000000000001';
 
@@ -174,5 +175,33 @@ describe('FlowPruneService deletion', (): void => {
     fake.allowVersionDeletes = false;
     await expectErrorName(new FlowPruneService(fake).prune(request({ keep: 1 })), 'FlowMutationPermissionDenied');
     expect(fake.deletes).to.deep.equal([]);
+  });
+});
+
+describe('FlowPruneService interviews', (): void => {
+  const blocked = versions().find((version) => version.versionNumber === 1)?.id ?? null;
+
+  it('reports versions that interviews hold in a dry run', async (): Promise<void> => {
+    const interviews = new FakeInterviewGateway([interview(1, blocked), interview(2, blocked)]);
+    const result = await new FlowPruneService(gateway(), undefined, interviews).prune(request({ keep: 0 }));
+    expect(result.blockedVersions).to.deep.equal([{ versionNumber: 1, interviews: 2 }]);
+  });
+
+  it('deletes nothing when any planned version is held, unless that version is ignored', async (): Promise<void> => {
+    const fake = gateway();
+    const interviews = new FakeInterviewGateway([interview(1, blocked)]);
+    const service = new FlowPruneService(fake, undefined, interviews);
+    await expectErrorName(service.prune(request({ keep: 0, dryRun: false })), 'FlowPruneFailed');
+    expect(fake.deletes).to.deep.equal([]);
+    const result = await service.prune(request({ keep: 0, ignoreVersions: [1], dryRun: false }));
+    expect(result.deletedVersions.map(({ versionNumber }) => versionNumber)).to.deep.equal([2, 3]);
+  });
+
+  it('still prunes when interviews cannot be read', async (): Promise<void> => {
+    const interviews = new FakeInterviewGateway([]);
+    interviews.queryError = new Error('no access');
+    const service = new FlowPruneService(gateway(), undefined, interviews);
+    const result = await service.prune(request({ keep: 0, dryRun: false }));
+    expect(result).to.include({ blockedVersions: null, changed: true });
   });
 });

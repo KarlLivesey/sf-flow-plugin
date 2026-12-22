@@ -57,3 +57,11 @@ Dry run: would delete %s version %s.
 # info.deleted
 
 Deleted %s version %s and verified that it is absent.
+
+# warnings.interviews
+
+Salesforce will not delete this version while it has interviews: %s found. Review them with "sf flow interviews", then let them finish or remove them with "sf flow delete-interviews".
+
+# warnings.interviews-unknown
+
+Could not check for Flow interviews. Salesforce will not delete a version that still has any.

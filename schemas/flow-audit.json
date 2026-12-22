@@ -17,6 +17,9 @@
         "maxInactiveVersions": {
           "type": "number"
         },
+        "minApiVersion": {
+          "type": ["number", "null"]
+        },
         "olderThanDays": {
           "type": ["number", "null"]
         },
@@ -41,6 +44,7 @@
         "definitionsScanned",
         "flowsWithIssues",
         "maxInactiveVersions",
+        "minApiVersion",
         "olderThanDays",
         "types",
         "namespace",
@@ -86,6 +90,10 @@
         "obsoleteVersions": {
           "type": "number"
         },
+        "apiVersion": {
+          "type": ["number", "null"],
+          "description": "API version of the active version, or the latest when none is active. Null when Salesforce has none recorded."
+        },
         "issues": {
           "type": "array",
           "items": {
@@ -110,7 +118,13 @@
     },
     "FlowAuditIssueCode": {
       "type": "string",
-      "enum": ["ActiveVersionBehindLatest", "NoActiveVersion", "DraftVersionsPresent", "ObsoleteVersionsPresent"]
+      "enum": [
+        "ActiveVersionBehindLatest",
+        "NoActiveVersion",
+        "ApiVersionBelowMinimum",
+        "DraftVersionsPresent",
+        "ObsoleteVersionsPresent"
+      ]
     }
   }
 }

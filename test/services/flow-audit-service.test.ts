@@ -180,3 +180,37 @@ describe('FlowAuditService type and namespace filtering', (): void => {
     expectNamespaceAudit(result, gateway);
   });
 });
+
+describe('FlowAuditService API versions', (): void => {
+  const names = ['Current_Flow', 'Old_Flow', 'Unrecorded_Flow', 'Inactive_Flow'];
+  const versions = names.map((_, index) => flowVersion(`30000000000001${index}`, 1, index === 3 ? 'Draft' : 'Active'));
+  const definitions = names.map((apiName, index) =>
+    flowDefinition({
+      id: `30000000000001${index}`,
+      apiName,
+      activeVersionId: index === 3 ? null : versions[index]?.id ?? null,
+      latestVersionId: versions[index]?.id ?? null,
+    })
+  );
+  const recorded = [60, 55, null, 50];
+  const service = new FlowAuditService(new FakeFlowGateway(definitions, versions), undefined, {
+    findApiVersions: async (): Promise<Map<string, number | null>> =>
+      new Map(versions.map(({ id }, index) => [id, recorded[index] ?? null])),
+  });
+  const request = { targetOrg: 'admin@example.com', apiNames: [], types: [], maxInactiveVersions: 0 };
+
+  it('reports active versions, or the latest without one, below the minimum', async (): Promise<void> => {
+    const result = await service.audit({ ...request, minApiVersion: 60, issues: ['ApiVersionBelowMinimum'] });
+    expect(result.flows.map(({ apiName, apiVersion, issues }) => [apiName, apiVersion, issues])).to.deep.equal([
+      ['Old_Flow', 55, ['ApiVersionBelowMinimum']],
+      ['Unrecorded_Flow', null, ['ApiVersionBelowMinimum']],
+      ['Inactive_Flow', 50, ['ApiVersionBelowMinimum']],
+    ]);
+  });
+
+  it('needs a minimum before it can report on API versions', async (): Promise<void> => {
+    expect((await service.audit(request)).flows.map(({ apiName }) => apiName)).to.deep.equal(['Inactive_Flow']);
+    await expectErrorName(service.audit({ ...request, issues: ['ApiVersionBelowMinimum'] }), 'FlowAuditFailed');
+    await expectErrorName(service.audit({ ...request, minApiVersion: 0 }), 'FlowAuditFailed');
+  });
+});
