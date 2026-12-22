@@ -66,6 +66,9 @@ const apexPluginSchema = elementSchema.extend({
   apexClass: nullableString,
 });
 
+/** API 68.0 stores End elements in auto-layout Flow metadata; earlier metadata ends a path without a connector. */
+export const FLOW_END_ELEMENT_TYPE = 'End';
+
 const ELEMENT_COLLECTIONS: ReadonlyArray<readonly [string, string]> = [
   ['actionCalls', 'Action'],
   ['apexPluginCalls', 'Apex Plugin'],
@@ -73,6 +76,7 @@ const ELEMENT_COLLECTIONS: ReadonlyArray<readonly [string, string]> = [
   ['collectionProcessors', 'Collection Processor'],
   ['customErrors', 'Custom Error'],
   ['decisions', 'Decision'],
+  ['ends', FLOW_END_ELEMENT_TYPE],
   ['loops', 'Loop'],
   ['orchestratedStages', 'Orchestrated Stage'],
   ['recordCreates', 'Record Create'],

@@ -107,6 +107,7 @@ export const flowSourceRootFields: Readonly<Record<string, FieldSchema>> = {
     },
     true
   ),
+  ends: node(),
   formulas: object({ ...elementFields, dataType: string(), expression: string(), scale: integer() }, true),
   isAdditionalPermissionRequiredToRun: boolean(),
   isTemplate: boolean(),

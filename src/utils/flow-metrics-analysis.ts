@@ -8,6 +8,7 @@ import type { JsonObject } from '../types/flow-analysis.js';
 import type { FlowDescription } from '../types/flow-inspection.js';
 import type { AnalysedFlowMetricEntry, FlowMetricCounts } from '../types/flow-metrics.js';
 import { analyseFlowLintMetadata, FLOW_DML_TYPES, FLOW_FAULT_PATH_COLLECTIONS } from './flow-lint-analysis.js';
+import { FLOW_END_ELEMENT_TYPE } from './flow-metadata-analysis.js';
 
 function adjacency(description: FlowDescription): ReadonlyMap<string, ReadonlyArray<string>> {
   const graph = new Map<string, string[]>();
@@ -185,7 +186,19 @@ function uniqueFindingElements(
   );
 }
 
-export function analyseFlowMetrics(metadata: JsonObject, description: FlowDescription): AnalysedFlowMetricEntry {
+/** End elements do no work, so saving a Flow with API 68.0 or later must not change its structural metrics. */
+function withoutEndElements(description: FlowDescription): FlowDescription {
+  const ends = new Set(
+    description.elements.filter((element) => element.type === FLOW_END_ELEMENT_TYPE).map((element) => element.name)
+  );
+  return {
+    ...description,
+    elements: description.elements.filter((element) => !ends.has(element.name)),
+    connectors: description.connectors.filter((connector) => !ends.has(connector.target)),
+  };
+}
+
+function structuralMetrics(metadata: JsonObject, description: FlowDescription): AnalysedFlowMetricEntry {
   const findings = analyseFlowLintMetadata(metadata, description);
   const missingFaults = findings.filter((finding) => finding.rule === 'missing-fault-path').length;
   const faultCapable = description.elements.filter(
@@ -228,6 +241,10 @@ export function analyseFlowMetrics(metadata: JsonObject, description: FlowDescri
     unusedResourceNames: unused.flatMap((finding) => (finding.element === null ? [] : [finding.element])),
     unreachableElementNames: unreachable.flatMap((finding) => (finding.element === null ? [] : [finding.element])),
   };
+}
+
+export function analyseFlowMetrics(metadata: JsonObject, description: FlowDescription): AnalysedFlowMetricEntry {
+  return structuralMetrics(metadata, withoutEndElements(description));
 }
 
 const countKeys: Array<keyof FlowMetricCounts> = [

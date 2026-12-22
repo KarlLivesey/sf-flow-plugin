@@ -10,9 +10,10 @@ The package is implemented in strict TypeScript using the current Salesforce ext
 ## Requirements
 
 - Node.js 22.19 or later.
-- A current Salesforce CLI installation.
+- A current Salesforce CLI installation. Orgs authorised with DPoP-bound tokens (`sf org login web --dpop`) are supported.
 - An authenticated Salesforce org with Flow Tooling API read access for commands that read org metadata.
-- Salesforce Code Analyzer and any dependencies it requires when local source analysis includes lint.
+- Salesforce Code Analyzer and any dependencies it requires when local source analysis includes lint. Use version 5.17.0
+  or later: earlier versions can skip Flows that contain API 68.0 End elements without reporting an error.
 - Tooling API update or deletion access for commands that mutate `FlowDefinition` or `Flow` records.
 - Access to the selected active autolaunched Flow and its referenced data when using `sf flow run`.
 
@@ -550,6 +551,9 @@ reports `added`, `removed` and `changed` paths. Named Flow elements are matched 
 produce false changes. Top-level lifecycle `status` is excluded because `sf flow versions` already reports version
 state.
 
+From API 68.0, Flow Builder saves End elements in auto-layout Flows. The first comparison after such a save can report added
+`$.ends` elements and connectors even when the Flow's behaviour is unchanged.
+
 `--fail-on-difference` retains the comparison output but sets process status 1 when changes exist, making the command suitable for CI checks.
 
 Use repeatable `--only` values to restrict changes to top-level metadata, executable elements, resources or connector paths. Connector changes are classified separately from their owning elements. `--ignore-order` suppresses order-only differences in unnamed arrays; named Flow collections are already matched by name.
@@ -792,6 +796,9 @@ elements. `maximumPathDepthUpperBound` and `maximumLoopNestingUpperBound` are up
 strongly connected components; they can exceed any individual non-repeating path through a cyclic component.
 Recursive analysis defaults to active subflows with latest fallback. The command reports facts only; policy
 thresholds belong in downstream CI or policy tooling.
+
+API 68.0 End elements are excluded from structural metrics, so saving a Flow in a newer Flow Builder does not change its
+element, path-depth or fan-in counts.
 
 Static analysis is the default and does not query Data Cloud. Add `--data-cloud` to query runtime telemetry for the
 selected root Flow version, using the authenticated target org and a 30-day window by default:

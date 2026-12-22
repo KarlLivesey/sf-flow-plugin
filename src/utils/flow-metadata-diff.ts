@@ -27,6 +27,7 @@ const ELEMENT_COLLECTIONS = new Set([
   'collectionProcessors',
   'customErrors',
   'decisions',
+  'ends',
   'loops',
   'orchestratedStages',
   'recordCreates',

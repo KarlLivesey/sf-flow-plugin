@@ -2,6 +2,18 @@
 
 All notable user-visible changes to this project will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- Orgs authorised with DPoP-bound access tokens, including the Apex SOAP requests used by rollback debugging and benchmarks.
+- API 68.0 End elements in Flow descriptions, graphs, explanations, searches and element-scoped comparisons. Structural metrics exclude them.
+
+### Changed
+
+- Updated to `@salesforce/core` 9, `@salesforce/sf-plugins-core` 13 and `@oclif/core` 5.
+- Documented Salesforce Code Analyzer 5.17.0 as the minimum version for linting Flows with End elements.
+
 ## 1.7.1 - 2026-12-21
 
 ### Changed
