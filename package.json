@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "@oclif/plugin-command-snapshot": "^6.0.19",
-    "@salesforce/cli-plugins-testkit": "^5.3.101",
+    "@salesforce/cli-plugins-testkit": "^5.3.102",
     "@salesforce/dev-scripts": "^15.0.1",
     "@salesforce/plugin-command-reference": "^3.1.171",
     "@types/mocha": "^10.0.10",
