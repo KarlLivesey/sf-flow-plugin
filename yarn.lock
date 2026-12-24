@@ -1278,7 +1278,7 @@
     wrap-ansi "^7.0.0"
     wsl-utils "^0.4.0"
 
-"@oclif/core@^5.0.0", "@oclif/core@^5.1.17", "@oclif/core@^5.1.18":
+"@oclif/core@^5.0.0", "@oclif/core@^5.1.18":
   version "5.1.18"
   resolved "https://registry.yarnpkg.com/@oclif/core/-/core-5.1.18.tgz#808caf87e5d8feacf4aa239351ef6a1cd5031c35"
   integrity sha512-+xOC24L+EkmOD6dag7+8YVwg3gBZMLwGfy5AvUB8u3tCyAy1y4oeg0xRczAHbNHeLdGLhmQNnDX5oBP6a7UHKg==
@@ -1393,12 +1393,12 @@
     "@pnpm/network.ca-file" "^1.0.1"
     config-chain "^1.1.11"
 
-"@salesforce/cli-plugins-testkit@^5.3.102":
-  version "5.3.102"
-  resolved "https://registry.yarnpkg.com/@salesforce/cli-plugins-testkit/-/cli-plugins-testkit-5.3.102.tgz#98f11bde2ac8e72a5e1ce3d30b286e730047e3e5"
-  integrity sha512-cuE6RvO2d+rz2jXyh0X4RdACDnH9IAcjz92YubMABBjLuiSj1kedYWjXXFW8tNqXmMcmg3s+taw2aa4cDTLSWQ==
+"@salesforce/cli-plugins-testkit@^5.3.103":
+  version "5.3.103"
+  resolved "https://registry.yarnpkg.com/@salesforce/cli-plugins-testkit/-/cli-plugins-testkit-5.3.103.tgz#7c2f65fdc37b87d64e83d1a5bf2350ddbd383ab5"
+  integrity sha512-x8XIq36tRlRH9TK1G7ofwmGjeijMlbRESgXTW5XOMj8Gsu2yZaARNJx0C3mw832CS+QMof6SVH7vm3+CRPFJhA==
   dependencies:
-    "@salesforce/core" "^9.6.6"
+    "@salesforce/core" "^9.8.3"
     "@salesforce/kit" "^4.0.12"
     "@salesforce/ts-types" "^3.2.4"
     "@types/shelljs" "^0.10.1"
@@ -1514,15 +1514,15 @@
   dependencies:
     "@salesforce/ts-types" "^3.2.4"
 
-"@salesforce/plugin-command-reference@^3.1.171":
-  version "3.1.171"
-  resolved "https://registry.yarnpkg.com/@salesforce/plugin-command-reference/-/plugin-command-reference-3.1.171.tgz#4621a138f510265e90a88b08395b8a4d8058db51"
-  integrity sha512-FYgv/M4iNikl8+FsDC1Fikoz3oA+6Jc9JaTKJF6FoyYjB1/XQP5AuBRjRMlZyVIoJ0ZZXsD+VMqIdhUfb97FLQ==
+"@salesforce/plugin-command-reference@^3.1.173":
+  version "3.1.173"
+  resolved "https://registry.yarnpkg.com/@salesforce/plugin-command-reference/-/plugin-command-reference-3.1.173.tgz#8fbd8f497b76cb9eb7bc787f1b0eb26b142f271c"
+  integrity sha512-aLAnBifTRORWSQnkI8N7y2ds4M6SHrFpdoGh69/t4/9bsf3LYOUUmWRCxw8ikld8H4ZwY+W/GQgU2XixBKUvhA==
   dependencies:
-    "@oclif/core" "^5.1.17"
+    "@oclif/core" "^5.1.18"
     "@salesforce/core" "^9.6.6"
     "@salesforce/kit" "^4.0.12"
-    "@salesforce/sf-plugins-core" "^13.0.9"
+    "@salesforce/sf-plugins-core" "^13.0.15"
     "@salesforce/ts-types" "^3.2.2"
     chalk "^5.6.2"
     debug "^4.4.3"
@@ -1533,7 +1533,7 @@
   resolved "https://registry.npmjs.org/@salesforce/prettier-config/-/prettier-config-0.0.5.tgz#ed18e79a7096ecd48b5c3bf6c0313010a0270555"
   integrity sha512-inVWAPcL0Ryv8Dfyvm3eYB6lUl8zgEEFHMsTgshcLL+Vx396UAcuU8MsGOSnDD7dQ7pBNjfRVojF+312E9Q7mw==
 
-"@salesforce/sf-plugins-core@^13.0.15", "@salesforce/sf-plugins-core@^13.0.9":
+"@salesforce/sf-plugins-core@^13.0.15":
   version "13.0.15"
   resolved "https://registry.yarnpkg.com/@salesforce/sf-plugins-core/-/sf-plugins-core-13.0.15.tgz#5ce75ecb38a62c577ebf05b220d553cec5f75033"
   integrity sha512-C8v/SIJE9/VYefdR2SwCGGAFDuO3NxyLhra4KIeOoX3tBZZwf1mzIvZhVYilsgmSRj1iGmoJfr/RBComfZkjlw==
