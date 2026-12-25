@@ -2,6 +2,12 @@
 
 All notable user-visible changes to this project will be documented in this file.
 
+## 1.8.3 - 2026-12-25
+
+### Changed
+
+- Applied tested dependency updates from Dependabot PR #148.
+
 ## 1.8.2 - 2026-12-24
 
 ### Changed
