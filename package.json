@@ -4,7 +4,7 @@
   "version": "1.8.3",
   "dependencies": {
     "@js-temporal/polyfill": "^0.5.1",
-    "@oclif/core": "^5.1.18",
+    "@oclif/core": "^5.1.20",
     "@salesforce/core": "^9.8.3",
     "@salesforce/sf-plugins-core": "^13.0.15",
     "filelist": "1.0.6",
